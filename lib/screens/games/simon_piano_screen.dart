@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/services/ad_service.dart';
 import '../../core/services/feedback_service.dart';
+import '../../core/services/piano_sound_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
@@ -17,20 +18,52 @@ class _PianoKeySpec {
     required this.note,
     required this.label,
     required this.color,
+    required this.pianoNote,
   });
 
   final String note;
   final String label;
   final Color color;
+  final PianoNote pianoNote;
 }
 
 const List<_PianoKeySpec> _pianoKeys = [
-  _PianoKeySpec(note: 'C', label: 'DO', color: AppColors.neonCyan),
-  _PianoKeySpec(note: 'D', label: 'RE', color: AppColors.neonMint),
-  _PianoKeySpec(note: 'E', label: 'MI', color: AppColors.neonViolet),
-  _PianoKeySpec(note: 'F', label: 'FA', color: AppColors.neonGold),
-  _PianoKeySpec(note: 'G', label: 'SO', color: AppColors.neonMagenta),
-  _PianoKeySpec(note: 'A', label: 'LA', color: AppColors.neonOrange),
+  _PianoKeySpec(
+    note: 'C',
+    label: 'DO',
+    color: AppColors.neonCyan,
+    pianoNote: PianoNote.c4,
+  ),
+  _PianoKeySpec(
+    note: 'D',
+    label: 'RE',
+    color: AppColors.neonMint,
+    pianoNote: PianoNote.d4,
+  ),
+  _PianoKeySpec(
+    note: 'E',
+    label: 'MI',
+    color: AppColors.neonViolet,
+    pianoNote: PianoNote.e4,
+  ),
+  _PianoKeySpec(
+    note: 'F',
+    label: 'FA',
+    color: AppColors.neonGold,
+    pianoNote: PianoNote.f4,
+  ),
+  _PianoKeySpec(
+    note: 'G',
+    label: 'SO',
+    color: AppColors.neonMagenta,
+    pianoNote: PianoNote.g4,
+  ),
+  _PianoKeySpec(
+    note: 'A',
+    label: 'LA',
+    color: AppColors.neonOrange,
+    pianoNote: PianoNote.a4,
+  ),
 ];
 
 /// Game A: Simon Memory Piano — 6 glowing neon piano keys with Watch & Repeat sequence memory.
@@ -53,6 +86,7 @@ class SimonPianoScreen extends StatefulWidget {
 class _SimonPianoScreenState extends State<SimonPianoScreen> {
   final Random _rng = Random();
   final List<int> _sequence = [];
+  late final PianoSoundService _pianoSound;
 
   _SimonPhase _phase = _SimonPhase.ready;
   int _inputIndex = 0;
@@ -68,8 +102,15 @@ class _SimonPianoScreenState extends State<SimonPianoScreen> {
   Timer? _finishTimer;
 
   @override
+  void initState() {
+    super.initState();
+    _pianoSound = PianoSoundService(widget.storage);
+  }
+
+  @override
   void dispose() {
     _cancelAllTimers();
+    unawaited(_pianoSound.dispose());
     super.dispose();
   }
 
@@ -122,6 +163,7 @@ class _SimonPianoScreenState extends State<SimonPianoScreen> {
 
         final keyIdx = _sequence[playbackIdx];
         playbackIdx++;
+        _pianoSound.playNote(_pianoKeys[keyIdx].pianoNote);
         widget.feedback.tap();
         setState(() => _litKeyIndex = keyIdx);
 
@@ -142,6 +184,7 @@ class _SimonPianoScreenState extends State<SimonPianoScreen> {
 
     final expected = _sequence[_inputIndex];
     if (index == expected) {
+      _pianoSound.playNote(_pianoKeys[index].pianoNote);
       widget.feedback.tap();
       _flashTimer?.cancel();
       setState(() {

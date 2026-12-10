@@ -132,3 +132,12 @@ Track every task, dependency, and file. Always read this file first before conti
 - [x] Create `lib/screens/games/shell_shuffle_screen.dart` — Shell Shuffle Visual Tracker (5 progressive rounds, 4–5 orbs, 2 hidden golden stars, curved arc pairwise swaps, 3 lives, Listener guess) — Done.
 - [x] Add all 4 new games to the **Cognitive & Reflex Arena** grid in `lib/screens/home_dashboard.dart` — Done, wired `SimonPianoScreen`, `PianoTilesRushScreen`, `CardFlipMemoryScreen`, and `ShellShuffleScreen` into `_openGame` and the Cognitive & Reflex Arena grid.
 - [x] Update `test/widget_test.dart` for all 22 modules and run `flutter analyze` & `flutter test` — Done: `flutter analyze` passed with 0 issues, all 7/7 tests passed in `flutter test`, and `flutter build apk --debug` built `build/app/outputs/flutter-apk/app-debug.apk`.
+
+
+---
+
+## 18. Bug Fixes & Polish (Real Piano Audio + Card Flip Visibility)
+- [x] Add `audioplayers` to `pubspec.yaml` and create `lib/core/services/piano_sound_service.dart` (pure-Dart 16-bit PCM WAV synthesizer for `C4–C5` with pre-cached `BytesSource` buffers and mute check) — Done, added `audioplayers: ^6.7.1` and built `PianoSoundService`.
+- [x] Wire `PianoSoundService` into `lib/screens/games/simon_piano_screen.dart` (`C4–A4` on preview flash and user key press) and `lib/screens/games/piano_tiles_rush_screen.dart` (ascending/melodic piano sequence on tile hits) — Done, both piano games now synthesize zero-latency harmonic piano notes.
+- [x] Fix `lib/screens/games/card_flip_memory_screen.dart` — 2.5s initial preview with `"MEMORIZE POSITIONS!"` countdown, reliable high-contrast front card rendering (`#1A243B` + bold symbols, no inverted/clipped matrix), 800ms mismatch hold, and 1-use `"Peek (1)"` button (1.2s reveal) — Done.
+- [x] Update `test/widget_test.dart` if needed, run `flutter pub get`, `flutter analyze`, `flutter test`, and update `PROGRESS.md` — Done: `flutter pub get`, `flutter analyze` (0 issues), and `flutter test` (8/8 suites passed) all succeeded.

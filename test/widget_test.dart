@@ -4,6 +4,7 @@ import 'package:erpsalesone/core/services/ad_service.dart';
 import 'package:erpsalesone/core/services/feedback_service.dart';
 import 'package:erpsalesone/core/services/local_parchi_server.dart';
 import 'package:erpsalesone/core/services/local_rmcs_server.dart';
+import 'package:erpsalesone/core/services/piano_sound_service.dart';
 import 'package:erpsalesone/core/services/storage_service.dart';
 import 'package:erpsalesone/core/theme/app_theme.dart';
 import 'package:erpsalesone/core/utils/brain_age_calculator.dart';
@@ -250,6 +251,25 @@ void main() {
     final streak = await storage.recordPlayToday();
     expect(streak, 1);
     expect(storage.effectiveStreak, 1);
+  });
+
+  test('PianoSoundService pre-caches valid 16-bit PCM WAV buffers for C4-C5', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final storage = StorageService.withPreferences(prefs);
+    final piano = PianoSoundService(storage, enableAudioPlayback: false);
+
+    expect(PianoNote.values.length, 8);
+    for (final note in PianoNote.values) {
+      final bytes = piano.bufferFor(note);
+      expect(bytes, isNotNull);
+      expect(bytes!.length, greaterThan(44));
+      // Verify RIFF / WAVE header signatures
+      expect(String.fromCharCodes(bytes.sublist(0, 4)), 'RIFF');
+      expect(String.fromCharCodes(bytes.sublist(8, 12)), 'WAVE');
+      expect(String.fromCharCodes(bytes.sublist(36, 40)), 'data');
+    }
+
+    await piano.dispose();
   });
 
   testWidgets('HomeDashboard renders MindAge 2-column grids for all 16 modules', (
@@ -641,8 +661,17 @@ void main() {
     expect(find.text('CARD FLIP MATCH'), findsOneWidget);
     expect(find.byKey(const ValueKey('card_mode_4x4')), findsOneWidget);
     expect(find.byKey(const ValueKey('card_mode_4x5')), findsOneWidget);
-    expect(find.text('MEMORIZE!'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 1600));
+    expect(find.byKey(const ValueKey('card_peek_btn')), findsOneWidget);
+    expect(find.textContaining('MEMORIZE POSITIONS!'), findsOneWidget);
+    expect(find.text('Peek (1)'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 2600));
+    expect(find.text('0/8 • 0 FLIPS'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('card_peek_btn')));
+    await tester.pump();
+    expect(find.text('PEEKING...'), findsOneWidget);
+    expect(find.text('Peek (0)'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1250));
     expect(find.text('0/8 • 0 FLIPS'), findsOneWidget);
 
     // 22. Shell Shuffle Visual Tracker

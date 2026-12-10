@@ -65,12 +65,21 @@ class CardFlipMemoryScreen extends StatefulWidget {
 }
 
 class _CardFlipMemoryScreenState extends State<CardFlipMemoryScreen> {
+  static const int _previewDurationMs = 2500;
+  static const int _mismatchHoldMs = 800;
+  static const int _peekDurationMs = 1200;
+
   final Random _rng = Random();
   final Stopwatch _stopwatch = Stopwatch();
 
   _CardGridMode _mode = _CardGridMode.grid4x4;
   _CardPhase _phase = _CardPhase.preview;
   List<_MemoryCardItem> _cards = [];
+
+  int _roundEpoch = 0;
+  int _previewRemainingMs = _previewDurationMs;
+  int _peeksRemaining = 1;
+  bool _isPeeking = false;
 
   int? _firstIndex;
   int? _secondIndex;
@@ -79,7 +88,9 @@ class _CardFlipMemoryScreenState extends State<CardFlipMemoryScreen> {
   int _pairsFound = 0;
 
   Timer? _previewTimer;
+  Timer? _previewCountdownTimer;
   Timer? _mismatchTimer;
+  Timer? _peekTimer;
   Timer? _clockTimer;
   Timer? _finishTimer;
 
@@ -102,7 +113,9 @@ class _CardFlipMemoryScreenState extends State<CardFlipMemoryScreen> {
 
   void _cancelTimers() {
     _previewTimer?.cancel();
+    _previewCountdownTimer?.cancel();
     _mismatchTimer?.cancel();
+    _peekTimer?.cancel();
     _clockTimer?.cancel();
     _finishTimer?.cancel();
   }
@@ -119,8 +132,12 @@ class _CardFlipMemoryScreenState extends State<CardFlipMemoryScreen> {
     final deck = <int>[...chosen, ...chosen]..shuffle(_rng);
 
     setState(() {
+      _roundEpoch++;
       _mode = mode;
       _phase = _CardPhase.preview;
+      _previewRemainingMs = _previewDurationMs;
+      _peeksRemaining = 1;
+      _isPeeking = false;
       _firstIndex = null;
       _secondIndex = null;
       _mismatchHold = false;
@@ -136,9 +153,20 @@ class _CardFlipMemoryScreenState extends State<CardFlipMemoryScreen> {
       );
     });
 
-    // Brief 1.5s face-up memorization flash before flipping all cards face-down.
-    _previewTimer = Timer(const Duration(milliseconds: 1500), () {
+    // 2.5s face-up memorization countdown before flipping all cards face-down.
+    _previewCountdownTimer = Timer.periodic(
+      const Duration(milliseconds: 100),
+      (_) {
+        if (!mounted || _phase != _CardPhase.preview) return;
+        setState(() {
+          _previewRemainingMs = (_previewRemainingMs - 100).clamp(0, _previewDurationMs);
+        });
+      },
+    );
+
+    _previewTimer = Timer(const Duration(milliseconds: _previewDurationMs), () {
       if (!mounted) return;
+      _previewCountdownTimer?.cancel();
       for (final card in _cards) {
         card.faceUp = false;
       }
@@ -147,12 +175,38 @@ class _CardFlipMemoryScreenState extends State<CardFlipMemoryScreen> {
         if (!mounted || _phase != _CardPhase.playing) return;
         setState(() {});
       });
-      setState(() => _phase = _CardPhase.playing);
+      setState(() {
+        _previewRemainingMs = 0;
+        _phase = _CardPhase.playing;
+      });
+    });
+  }
+
+  void _triggerPeek() {
+    if (_phase != _CardPhase.playing ||
+        _peeksRemaining <= 0 ||
+        _isPeeking ||
+        _mismatchHold) {
+      return;
+    }
+
+    widget.feedback.selection();
+    setState(() {
+      _peeksRemaining = 0;
+      _isPeeking = true;
+    });
+
+    _peekTimer?.cancel();
+    _peekTimer = Timer(const Duration(milliseconds: _peekDurationMs), () {
+      if (!mounted) return;
+      setState(() {
+        _isPeeking = false;
+      });
     });
   }
 
   void _onCardPointerDown(int index) {
-    if (_phase != _CardPhase.playing || _mismatchHold) return;
+    if (_phase != _CardPhase.playing || _mismatchHold || _isPeeking) return;
     final card = _cards[index];
     if (card.matched || card.faceUp) return;
 
@@ -220,7 +274,8 @@ class _CardFlipMemoryScreenState extends State<CardFlipMemoryScreen> {
       _mismatchHold = true;
       widget.feedback.error();
       setState(() {});
-      _mismatchTimer = Timer(const Duration(milliseconds: 500), () {
+      // Hold both mismatched cards visibly face-up for 800ms before flipping back.
+      _mismatchTimer = Timer(const Duration(milliseconds: _mismatchHoldMs), () {
         if (!mounted) return;
         setState(() {
           _cards[firstIdx].faceUp = false;
@@ -247,6 +302,55 @@ class _CardFlipMemoryScreenState extends State<CardFlipMemoryScreen> {
           style: AppTypography.display(fontSize: 18, letterSpacing: 1.0),
         ),
         actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: InkWell(
+              key: const ValueKey('card_peek_btn'),
+              borderRadius: BorderRadius.circular(18),
+              onTap: (_phase == _CardPhase.playing &&
+                      _peeksRemaining > 0 &&
+                      !_isPeeking &&
+                      !_mismatchHold)
+                  ? _triggerPeek
+                  : null,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: (_phase == _CardPhase.playing && _peeksRemaining > 0)
+                      ? AppColors.neonGold.withValues(alpha: 0.16)
+                      : AppColors.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: (_phase == _CardPhase.playing && _peeksRemaining > 0)
+                        ? AppColors.neonGold.withValues(alpha: 0.7)
+                        : AppColors.border,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.visibility_rounded,
+                      size: 14,
+                      color: (_phase == _CardPhase.playing && _peeksRemaining > 0)
+                          ? AppColors.neonGold
+                          : AppColors.textMuted,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Peek ($_peeksRemaining)',
+                      style: AppTypography.mono(
+                        fontSize: 11.5,
+                        color: (_phase == _CardPhase.playing && _peeksRemaining > 0)
+                            ? AppColors.neonGold
+                            : AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
           IconButton(
             tooltip: 'Restart Round',
             onPressed: () {
@@ -305,11 +409,13 @@ class _CardFlipMemoryScreenState extends State<CardFlipMemoryScreen> {
                   const Spacer(),
                   Text(
                     _phase == _CardPhase.preview
-                        ? 'MEMORIZE!'
-                        : '$_pairsFound/$_pairCount • $_moves FLIPS',
+                        ? 'MEMORIZE POSITIONS! ${(_previewRemainingMs / 1000).toStringAsFixed(1)}s'
+                        : _isPeeking
+                            ? 'PEEKING...'
+                            : '$_pairsFound/$_pairCount • $_moves FLIPS',
                     style: AppTypography.mono(
                       fontSize: 12,
-                      color: _phase == _CardPhase.preview
+                      color: (_phase == _CardPhase.preview || _isPeeking)
                           ? AppColors.neonGold
                           : AppColors.textSecondary,
                     ),
@@ -347,7 +453,7 @@ class _CardFlipMemoryScreenState extends State<CardFlipMemoryScreen> {
 
   Widget _buildFlipCard(int index, Color accent) {
     final card = _cards[index];
-    final bool isShown = card.faceUp || card.matched;
+    final bool isShown = card.faceUp || card.matched || _isPeeking;
     final bool isMismatch = _mismatchHold &&
         (_firstIndex == index || _secondIndex == index);
 
@@ -356,17 +462,16 @@ class _CardFlipMemoryScreenState extends State<CardFlipMemoryScreen> {
       behavior: HitTestBehavior.opaque,
       onPointerDown: (_) => _onCardPointerDown(index),
       child: TweenAnimationBuilder<double>(
+        key: ValueKey('flip_${_roundEpoch}_${card.id}'),
         tween: Tween<double>(end: isShown ? 1.0 : 0.0),
-        duration: const Duration(milliseconds: 280),
+        duration: const Duration(milliseconds: 240),
         curve: Curves.easeOutCubic,
         builder: (context, value, _) {
           final showFront = value >= 0.5;
-          final angle = showFront ? (1.0 - value) * pi : value * pi;
+          final scaleX = ((value - 0.5).abs() * 2.0).clamp(0.05, 1.0);
           return Transform(
             alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.0014)
-              ..rotateY(angle),
+            transform: Matrix4.diagonal3Values(scaleX, 1.0, 1.0),
             child: showFront
                 ? _CardFrontFace(
                     symbolIndex: card.symbolIndex,
@@ -476,30 +581,40 @@ class _CardFrontFace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spec = _cardSymbols[symbolIndex % _cardSymbols.length];
-    final borderColor = isMismatch
+    final Color activeColor =
+        isMismatch ? const Color(0xFFFF1E42) : spec.color;
+    final Color borderColor = isMismatch
         ? const Color(0xFFFF1E42)
         : matched
             ? AppColors.neonMint
-            : spec.color.withValues(alpha: 0.75);
+            : spec.color;
 
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         color: matched
-            ? AppColors.neonMint.withValues(alpha: 0.14)
+            ? const Color(0xFF132E29)
             : isMismatch
-                ? const Color(0xFFFF1E42).withValues(alpha: 0.18)
-                : AppColors.surfaceElevated,
+                ? const Color(0xFF3A1522)
+                : const Color(0xFF1A243B),
         border: Border.all(
           color: borderColor,
-          width: matched || isMismatch ? 2.2 : 1.5,
+          width: matched || isMismatch ? 2.6 : 2.0,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: borderColor.withValues(alpha: 0.28),
+            blurRadius: 10,
+          ),
+        ],
       ),
-      padding: const EdgeInsets.all(10),
-      child: CustomPaint(
-        painter: _NeonSymbolPainter(
-          symbolIndex: symbolIndex,
-          color: isMismatch ? const Color(0xFFFF1E42) : spec.color,
+      padding: const EdgeInsets.all(8),
+      child: SizedBox.expand(
+        child: CustomPaint(
+          painter: _NeonSymbolPainter(
+            symbolIndex: symbolIndex,
+            color: activeColor,
+          ),
         ),
       ),
     );
@@ -518,17 +633,17 @@ class _NeonSymbolPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = Offset(size.width / 2, size.height / 2);
-    final r = min(size.width, size.height) * 0.38;
+    final r = min(size.width, size.height) * 0.42;
 
     final stroke = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.8
+      ..strokeWidth = 3.5
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
     final fill = Paint()
-      ..color = color.withValues(alpha: 0.24)
+      ..color = color.withValues(alpha: 0.36)
       ..style = PaintingStyle.fill;
 
     switch (symbolIndex % 10) {

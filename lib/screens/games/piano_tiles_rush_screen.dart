@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../../core/services/ad_service.dart';
 import '../../core/services/feedback_service.dart';
+import '../../core/services/piano_sound_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
@@ -49,14 +50,43 @@ class _PianoTilesRushScreenState extends State<PianoTilesRushScreen>
   static const double _speedStepPer10 = 0.065;
   static const double _maxSpeed = 1.18;
 
+  static const List<PianoNote> _melodyNotes = [
+    PianoNote.c4,
+    PianoNote.d4,
+    PianoNote.e4,
+    PianoNote.g4,
+    PianoNote.a4,
+    PianoNote.g4,
+    PianoNote.e4,
+    PianoNote.d4,
+    PianoNote.c4,
+    PianoNote.e4,
+    PianoNote.g4,
+    PianoNote.c5,
+    PianoNote.b4,
+    PianoNote.a4,
+    PianoNote.g4,
+    PianoNote.e4,
+    PianoNote.f4,
+    PianoNote.g4,
+    PianoNote.a4,
+    PianoNote.c5,
+    PianoNote.a4,
+    PianoNote.g4,
+    PianoNote.e4,
+    PianoNote.d4,
+  ];
+
   final Random _rng = Random();
   final List<_FallingTileRow> _rows = [];
 
   late final Ticker _ticker;
+  late final PianoSoundService _pianoSound;
   Duration _lastTick = Duration.zero;
 
   _RushPhase _phase = _RushPhase.ready;
   int _score = 0;
+  int _melodyIndex = 0;
   int? _errorLane;
   double? _errorYFrac;
   String _failReason = '';
@@ -70,6 +100,7 @@ class _PianoTilesRushScreenState extends State<PianoTilesRushScreen>
   @override
   void initState() {
     super.initState();
+    _pianoSound = PianoSoundService(widget.storage);
     _ticker = createTicker(_onTick);
     _seedInitialRows();
   }
@@ -78,6 +109,7 @@ class _PianoTilesRushScreenState extends State<PianoTilesRushScreen>
   void dispose() {
     _ticker.dispose();
     _finishTimer?.cancel();
+    unawaited(_pianoSound.dispose());
     super.dispose();
   }
 
@@ -111,6 +143,7 @@ class _PianoTilesRushScreenState extends State<PianoTilesRushScreen>
     widget.feedback.tap();
     setState(() {
       _score = 0;
+      _melodyIndex = 0;
       _errorLane = null;
       _errorYFrac = null;
       _failReason = '';
@@ -198,10 +231,13 @@ class _PianoTilesRushScreenState extends State<PianoTilesRushScreen>
     if (hitRow != null) {
       hitRow.tapped = true;
       _score++;
+      final note = _melodyNotes[_melodyIndex % _melodyNotes.length];
+      _melodyIndex++;
+      _pianoSound.playNote(note);
       if (_score % 10 == 0) {
         widget.feedback.success();
       } else {
-        widget.feedback.tap();
+        widget.feedback.selection();
       }
       setState(() {});
     } else {
