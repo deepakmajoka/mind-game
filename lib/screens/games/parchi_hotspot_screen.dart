@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../core/services/ad_service.dart';
 import '../../core/services/feedback_service.dart';
 import '../../core/services/local_parchi_server.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/parchi_models.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../../widgets/parchi_card_widget.dart';
 
 enum _HotspotView {
@@ -21,10 +23,12 @@ class ParchiHotspotScreen extends StatefulWidget {
   const ParchiHotspotScreen({
     super.key,
     required this.feedback,
+    this.ads,
     this.theme = ParchiTheme.ramayan,
   });
 
   final FeedbackService feedback;
+  final AdService? ads;
   final ParchiTheme theme;
 
   @override
@@ -296,28 +300,38 @@ class _ParchiHotspotScreenState extends State<ParchiHotspotScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('16 PARCHI • HOTSPOT'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () {
-            if (_view == _HotspotView.scanner) {
-              setState(() => _view = _HotspotView.entry);
-            } else {
-              Navigator.of(context).pop();
-            }
-          },
+    return GameExitGuard(
+      ads: widget.ads,
+      shouldInterceptExit: () {
+        if (_view == _HotspotView.scanner) {
+          setState(() => _view = _HotspotView.entry);
+          return false;
+        }
+        return true;
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('16 PARCHI • HOTSPOT'),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () {
+              if (_view == _HotspotView.scanner) {
+                setState(() => _view = _HotspotView.entry);
+              } else {
+                Navigator.of(context).maybePop();
+              }
+            },
+          ),
         ),
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
-          child: switch (_view) {
-            _HotspotView.entry => _buildEntryScreen(),
-            _HotspotView.scanner => _buildQrScanner(),
-            _HotspotView.room => _buildRoomOrGame(),
-          },
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+            child: switch (_view) {
+              _HotspotView.entry => _buildEntryScreen(),
+              _HotspotView.scanner => _buildQrScanner(),
+              _HotspotView.room => _buildRoomOrGame(),
+            },
+          ),
         ),
       ),
     );

@@ -236,6 +236,96 @@ abstract final class BrainAgeCalculator {
       (9, 88),
       (10, 100),
     ],
+    // Neon Mind Snake (target orbs eaten, higher is better)
+    GameType.neonSnake: [
+      (0, 0),
+      (6, 28),
+      (14, 54),
+      (24, 76),
+      (36, 92),
+      (50, 100),
+    ],
+    // Tower of Hanoi (completion time in seconds, lower is better)
+    GameType.towerHanoi: [
+      (140.0, 10),
+      (75.0, 35),
+      (45.0, 62),
+      (25.0, 82),
+      (14.0, 95),
+      (7.0, 100),
+    ],
+    // Color Water Sort (completion time in seconds, lower is better)
+    GameType.waterSort: [
+      (140.0, 10),
+      (85.0, 35),
+      (52.0, 62),
+      (32.0, 82),
+      (19.0, 95),
+      (11.0, 100),
+    ],
+    // Word Anagram Blitz (words solved in 60s, higher is better)
+    GameType.wordAnagram: [
+      (0, 0),
+      (5, 25),
+      (10, 52),
+      (16, 76),
+      (22, 92),
+      (30, 100),
+    ],
+    // Neon Maze Runner (completion time in seconds, lower is better)
+    GameType.mazeRunner: [
+      (95.0, 10),
+      (55.0, 35),
+      (35.0, 62),
+      (21.0, 82),
+      (13.0, 95),
+      (7.0, 100),
+    ],
+    // Vanishing Tic-Tac-Toe (win time vs AI in seconds, lower is better)
+    GameType.vanishingTicTacToe: [
+      (90.0, 15),
+      (55.0, 38),
+      (32.0, 62),
+      (18.0, 82),
+      (10.0, 95),
+      (5.0, 100),
+    ],
+    // Minesweeper Logic Grid (completion time in seconds, lower is better)
+    GameType.minesweeper: [
+      (140.0, 10),
+      (85.0, 35),
+      (50.0, 62),
+      (28.0, 82),
+      (16.0, 95),
+      (8.0, 100),
+    ],
+    // Nonogram Picture Cross (completion time in seconds, lower is better)
+    GameType.nonogram: [
+      (120.0, 12),
+      (70.0, 38),
+      (42.0, 64),
+      (24.0, 84),
+      (14.0, 96),
+      (7.0, 100),
+    ],
+    // 2048 Number Merge (total merge score, higher is better)
+    GameType.game2048: [
+      (0, 0),
+      (800, 28),
+      (2000, 52),
+      (4500, 76),
+      (9000, 90),
+      (16000, 99),
+    ],
+    // Reverse Direction Reflex (net 45s score, higher is better)
+    GameType.reverseDirection: [
+      (0, 0),
+      (12, 26),
+      (24, 52),
+      (36, 75),
+      (48, 91),
+      (64, 100),
+    ],
   };
 
   static const List<(double, double)> _ageCurve = [

@@ -141,3 +141,66 @@ Track every task, dependency, and file. Always read this file first before conti
 - [x] Wire `PianoSoundService` into `lib/screens/games/simon_piano_screen.dart` (`C4–A4` on preview flash and user key press) and `lib/screens/games/piano_tiles_rush_screen.dart` (ascending/melodic piano sequence on tile hits) — Done, both piano games now synthesize zero-latency harmonic piano notes.
 - [x] Fix `lib/screens/games/card_flip_memory_screen.dart` — 2.5s initial preview with `"MEMORIZE POSITIONS!"` countdown, reliable high-contrast front card rendering (`#1A243B` + bold symbols, no inverted/clipped matrix), 800ms mismatch hold, and 1-use `"Peek (1)"` button (1.2s reveal) — Done.
 - [x] Update `test/widget_test.dart` if needed, run `flutter pub get`, `flutter analyze`, `flutter test`, and update `PROGRESS.md` — Done: `flutter pub get`, `flutter analyze` (0 issues), and `flutter test` (8/8 suites passed) all succeeded.
+
+
+---
+
+## 19. Universal Interstitial Ad Overhaul & 5 New Mini-Games (Phase 9 — 27 Modules Total)
+- [x] Update `lib/core/services/ad_service.dart` (`showInterstitialAd(onComplete: ...)` at 100% frequency, immediate preload/reload, offline/no-fill safe fallback) & `lib/widgets/game_exit_guard.dart` (`PopScope(canPop: false)` universal exit handler) — Done.
+- [x] Wire `GameExitGuard` & 100% completion interstitials across ALL existing game screens (Arena, CBAT Psycho, 16 Parchi, and RMCS) — Done, wrapped all 26 playable game screens with `GameExitGuard` and wired 100% completion interstitials across all ResultScreen and multiplayer end states.
+- [x] Create `lib/screens/games/neon_snake_screen.dart` — Neon Mind Snake (20×20 grid, swipe + D-pad, target vs distractor color rule switching every 5 orbs, speed scaling, `GameExitGuard` + `ResultScreen`) — Done.
+- [x] Create `lib/screens/games/tower_hanoi_screen.dart` — Tower of Hanoi (3/4/5 neon rings, 3 pegs, strict size validation with red flash, optimal `2^N - 1` counter, timer, `GameExitGuard` + `ResultScreen`) — Done.
+- [x] Create `lib/screens/games/water_sort_screen.dart` — Color Water Sort (procedural solvable 5–7 tube puzzles with 2 buffer tubes, pour animation, Undo & Restart, `GameExitGuard` + `ResultScreen`) — Done.
+- [x] Create `lib/screens/games/word_anagram_screen.dart` — Word Anagram Blitz (150+ built-in 4/5/6-letter English words, 60s sprint, letter tiles + slots, Shuffle/Clear, `GameExitGuard` + `ResultScreen`) — Done.
+- [x] Create `lib/screens/games/maze_runner_screen.dart` — Neon Maze Runner (recursive backtracker DFS 13×17 to 17×23 mazes, finger-drag + swipe-to-slide, Fog of War memory toggle, stopwatch, `GameExitGuard` + `ResultScreen`) — Done.
+- [x] Integrate `neonSnake`, `towerHanoi`, `waterSort`, `wordAnagram`, and `mazeRunner` into `lib/models/game_result.dart`, `lib/core/theme/app_theme.dart`, `lib/core/utils/brain_age_calculator.dart`, and `lib/screens/home_dashboard.dart` — Done, 27-module suite wired cleanly into 2-column grid.
+- [x] Update `test/widget_test.dart` for `AdService` 100% frequency, `GameExitGuard` back-interstitial flow, and all 27 modules; run `flutter analyze`, `flutter test`, and verify build — Done: `flutter analyze` passed (0 issues), 10/10 tests passed in `flutter test`, and `flutter build apk --debug` built `build/app/outputs/flutter-apk/app-debug.apk`.
+
+
+---
+
+## 20. UI Polish + 5 New Cognitive Mini-Games (Phase 10 — 32 Modules Total)
+- [x] Polish `lib/screens/games/neon_snake_screen.dart` — 72×72 Electric Neon Green (`#00E676`) ergonomic D-Pad buttons with `Listener(onPointerDown: ...)` & haptic `FeedbackService.tap()` — Done.
+- [x] Polish `lib/screens/games/tower_hanoi_screen.dart` — top rule hint pill, `?` rules bottom-sheet modal with ring diagrams, `START` / `HELPER` / `GOAL` peg labels, pulsing lifted ring, and green valid-target highlights — Done.
+- [x] Extend `lib/models/game_result.dart`, `lib/core/theme/app_theme.dart`, and `lib/core/utils/brain_age_calculator.dart` with `vanishingTicTacToe`, `minesweeper`, `nonogram`, `game2048`, and `reverseDirection` — Done.
+- [x] Create `lib/screens/games/vanishing_tictactoe_screen.dart` — Vanishing Tic-Tac-Toe (Vs Smart AI & 2P Pass & Play, 3-piece cap with pulsing about-to-vanish indicator, `GameExitGuard` + `ResultScreen`) — Done.
+- [x] Create `lib/screens/games/minesweeper_screen.dart` — Minesweeper Logic Grid (6×6 & 8×8, guaranteed safe 1st tap, 0-region flood-fill, neon numbers 1–6, Dig/Flag toggle & long-press flag, `GameExitGuard` + `ResultScreen`) — Done.
+- [x] Create `lib/screens/games/nonogram_screen.dart` — Nonogram Picture Cross (5×5 procedural solvable boards, row/col run-length clues, Fill & Cross-Out modes, 3 lives, `GameExitGuard` + `ResultScreen`) — Done.
+- [x] Create `lib/screens/games/game_2048_screen.dart` — 2048 Number Merge (4×4 grid, horizontal/vertical swipe merges, 1-step Undo, total merge score, `GameExitGuard` + `ResultScreen`) — Done.
+- [x] Create `lib/screens/games/reverse_direction_screen.dart` — Reverse Direction Reflex (45s Stroop-style arrow blitz, Green=SAME / Red=OPPOSITE frames, 4 large zero-latency `Listener` buttons, `GameExitGuard` + `ResultScreen`) — Done.
+- [x] Wire all 5 new games into `lib/screens/home_dashboard.dart`, update `test/widget_test.dart` for 32 modules, and run `flutter analyze`, `flutter test`, and debug APK build — Done: `flutter analyze` passed (0 issues), 10/10 tests passed in `flutter test`, and `flutter build apk --debug` built `build/app/outputs/flutter-apk/app-debug.apk`.
+
+
+---
+
+## 21. Perceptual Glyph & Odd-One-Out Generator Fix
+- [x] Update `lib/screens/games/odd_one_out_screen.dart` — ban rotation-only on symmetrical glyphs (`dotCluster`), enforce structural mutations (missing 1 dot, extra 5th center dot, contrasting Amber/Magenta dot, missing hexagon edge, L-dot cluster, triangle with tick mark) — Done.
+- [x] Update `lib/screens/games/psycho_perceptual_screen.dart` — enforce unambiguous structural mutations (missing edge / spoke / dot / no inner triangle / distinct center color) independent of rotation — Done.
+- [x] Add randomized generator invariant tests in `test/widget_test.dart` (200 rounds) and run `flutter analyze` & `flutter test` — Done: `flutter analyze` passed (0 issues) and 11/11 test suites passed.
+
+
+---
+
+## 22. Mid-Game Interstitial Ad Audit & Tower of Hanoi Progressive Levels
+- [x] Add `_isShowingInterstitial` re-entrancy lock to `lib/core/services/ad_service.dart` and `_adShownForRun` + `if (didPop) return;` strict guard support to `lib/widgets/game_exit_guard.dart` — Done.
+- [x] Audit & guard all 6 direct-trigger game screens (`number_connect_screen.dart`, `minesweeper_screen.dart`, `nonogram_screen.dart`, `vanishing_tictactoe_screen.dart`, `parchi_pass_play_screen.dart`, `rmcs_pass_play_screen.dart`) and remaining game screens with `_adShownForRun` so interstitials ONLY trigger on genuine Game Over/Completion or intentional Back/Exit — Done: added `_adShownForRun` + `GameExitGuard` `isAdShownForRun`/`onMarkAdShown` across those 6 direct-trigger screens + `tower_hanoi_screen.dart` + `_isShowingInterstitial` lock in `AdService`.
+- [x] Upgrade `lib/screens/games/tower_hanoi_screen.dart` to Progressive Multi-Ring Levels (Level 1: 3 rings → Level 5: 7 rings, `"LEVEL X (N RINGS)"` badge, `"LEVEL X CLEARED! +1 Level"` celebration banner, quick `3/4/5/6` jump pills, and `"Finish & Claim Score"` CTA) — Done.
+- [x] Update `test/widget_test.dart` (ad re-entrancy guard + Tower of Hanoi multi-level progression), run `flutter analyze`, `flutter test`, and debug APK build, and document exact fixed files in `PROGRESS.md` — Done: `flutter analyze` (0 issues) and 11/11 test suites in `flutter test` passed. Fixed unguarded ad triggers & added `_adShownForRun` + `GameExitGuard` deduplication across `ad_service.dart`, `game_exit_guard.dart`, `number_connect_screen.dart`, `minesweeper_screen.dart`, `nonogram_screen.dart`, `vanishing_tictactoe_screen.dart`, `parchi_pass_play_screen.dart`, `rmcs_pass_play_screen.dart`, and `tower_hanoi_screen.dart`.
+
+
+---
+
+## 23. Package Rename (`com.secucorelabs.brainage`), Display Title (`Brain Age & Puzzles`) & Home Reorder
+- [x] Update Android (`build.gradle.kts`, `AndroidManifest.xml`, `MainActivity.kt` in `com/secucorelabs/brainage`) & iOS (`project.pbxproj`, `Info.plist`) bundle ID to `com.secucorelabs.brainage` and display name to `Brain Age & Puzzles` — Done.
+- [x] Update in-app titles (`main.dart`, `home_dashboard.dart`, `result_screen.dart`, `shareable_score_card.dart`) to `Brain Age & Puzzles` — Done.
+- [x] Reorder `lib/screens/home_dashboard.dart` sections cleanly: 1. Railway CBAT Psycho Test Batteries (top) → 2. Brain Age, Memory & Logic Puzzles (middle) → 3. Party & Multiplayer Games (bottom) — Done.
+- [x] Update `test/widget_test.dart`, run `flutter clean`, `flutter pub get`, `flutter analyze`, `flutter test`, and verify debug APK build (Verified: `flutter clean`, `flutter pub get`, `flutter analyze` passed with 0 issues, `flutter test` passed 11/11 tests, and `flutter build apk --debug` built `build/app/outputs/flutter-apk/app-debug.apk`)
+
+
+---
+
+## 24. App Launcher Icon (`com.secucorelabs.brainage` — Brain Age & Puzzles)
+- [x] Generate `1024×1024` master neon brain & puzzle icon artwork at `assets/icon/app_icon.png` — Done (`1024×1024` PNG, RGB/no alpha).
+- [x] Configure `flutter_launcher_icons` in `pubspec.yaml` (`android: "launcher_icon"`, `ios: true`, adaptive background `#0B1120`) — Done (`flutter_launcher_icons: ^0.13.1`, `remove_alpha_ios: true`).
+- [x] Run `dart run flutter_launcher_icons` and verify generated Android & iOS icon assets + `AndroidManifest.xml` — Done (`android:icon="@mipmap/launcher_icon"`, adaptive `launcher_icon.xml`, `#0B1120` in `colors.xml`, and full iOS `AppIcon.appiconset` generated).
+- [x] Verify with `flutter analyze`, `flutter test`, and `flutter build apk --debug` — Done (`flutter analyze` passed with 0 issues, `flutter test` passed 11/11 tests, and `flutter build apk --debug` built `build/app/outputs/flutter-apk/app-debug.apk`).

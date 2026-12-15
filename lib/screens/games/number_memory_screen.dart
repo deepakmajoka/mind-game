@@ -8,6 +8,7 @@ import '../../core/services/feedback_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../result_screen.dart';
 
 enum _MemoryPhase {
@@ -150,8 +151,14 @@ class _NumberMemoryScreenState extends State<NumberMemoryScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('NUMBER MEMORY')),
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: () {
+        _phaseTimer?.cancel();
+        _countdownController.stop();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('NUMBER MEMORY')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
@@ -186,6 +193,7 @@ class _NumberMemoryScreenState extends State<NumberMemoryScreen>
           ),
         ),
       ),
+    ),
     );
   }
 

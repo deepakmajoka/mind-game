@@ -74,6 +74,26 @@ abstract final class AppColors {
         return neonMint;
       case GameType.shellShuffle:
         return neonOrange;
+      case GameType.neonSnake:
+        return neonLime;
+      case GameType.towerHanoi:
+        return neonIndigo;
+      case GameType.waterSort:
+        return neonSky;
+      case GameType.wordAnagram:
+        return neonRose;
+      case GameType.mazeRunner:
+        return neonTeal;
+      case GameType.vanishingTicTacToe:
+        return neonCyan;
+      case GameType.minesweeper:
+        return neonGold;
+      case GameType.nonogram:
+        return neonMint;
+      case GameType.game2048:
+        return neonOrange;
+      case GameType.reverseDirection:
+        return neonMagenta;
     }
   }
 
@@ -124,6 +144,26 @@ abstract final class AppColors {
         return Icons.flip_rounded;
       case GameType.shellShuffle:
         return Icons.blur_circular_rounded;
+      case GameType.neonSnake:
+        return Icons.gesture_rounded;
+      case GameType.towerHanoi:
+        return Icons.stacked_bar_chart_rounded;
+      case GameType.waterSort:
+        return Icons.science_rounded;
+      case GameType.wordAnagram:
+        return Icons.spellcheck_rounded;
+      case GameType.mazeRunner:
+        return Icons.turn_right_rounded;
+      case GameType.vanishingTicTacToe:
+        return Icons.grid_3x3_rounded;
+      case GameType.minesweeper:
+        return Icons.flag_rounded;
+      case GameType.nonogram:
+        return Icons.view_quilt_rounded;
+      case GameType.game2048:
+        return Icons.filter_2_rounded;
+      case GameType.reverseDirection:
+        return Icons.swap_horiz_rounded;
     }
   }
 }

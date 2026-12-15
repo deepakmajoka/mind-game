@@ -9,6 +9,7 @@ import '../../core/services/piano_sound_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../result_screen.dart';
 
 enum _SimonPhase { ready, watching, repeating, roundClear, gameOver }
@@ -257,8 +258,11 @@ class _SimonPianoScreenState extends State<SimonPianoScreen> {
         ? '$_inputIndex / ${_sequence.length}'
         : 'LV $levelDisplay';
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: _cancelAllTimers,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.background,
         title: Text(
@@ -345,6 +349,7 @@ class _SimonPianoScreenState extends State<SimonPianoScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 

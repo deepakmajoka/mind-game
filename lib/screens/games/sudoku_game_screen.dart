@@ -8,6 +8,7 @@ import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/sudoku_generator.dart';
 import '../../models/game_result.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../result_screen.dart';
 
 /// Quick 6x6 & Classic 9x9 Sudoku puzzle with pencil notes and 3-mistake limit.
@@ -220,8 +221,15 @@ class _SudokuGameScreenState extends State<SudokuGameScreen> {
     final selectedValue =
         _selectedIndex != null ? _board[_selectedIndex!] : 0;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('SUDOKU')),
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: () {
+        _clockTimer?.cancel();
+        _errorFlashTimer?.cancel();
+        _stopwatch.stop();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('SUDOKU')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
@@ -272,6 +280,7 @@ class _SudokuGameScreenState extends State<SudokuGameScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 

@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/services/ad_service.dart';
 import '../../core/services/feedback_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/parchi_models.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../../widgets/parchi_card_widget.dart';
 
 /// Mode 2: 16 Parchi Pass & Play for 4 friends on a single phone with a privacy curtain.
@@ -12,10 +14,12 @@ class ParchiPassPlayScreen extends StatefulWidget {
   const ParchiPassPlayScreen({
     super.key,
     required this.feedback,
+    this.ads,
     this.theme = ParchiTheme.ramayan,
   });
 
   final FeedbackService feedback;
+  final AdService? ads;
   final ParchiTheme theme;
 
   @override
@@ -38,6 +42,7 @@ class _ParchiPassPlayScreenState extends State<ParchiPassPlayScreen> {
   int _passes = 0;
   int _cooldownSeconds = 0;
   int? _winnerSeat;
+  bool _adShownForRun = false;
 
   @override
   void initState() {
@@ -60,6 +65,7 @@ class _ParchiPassPlayScreenState extends State<ParchiPassPlayScreen> {
       _passes = 0;
       _cooldownSeconds = 0;
       _winnerSeat = null;
+      _adShownForRun = false;
     });
   }
 
@@ -101,6 +107,10 @@ class _ParchiPassPlayScreenState extends State<ParchiPassPlayScreen> {
     if (_hasFourMatching(_hands[_currentTurn])) {
       _cooldownTimer?.cancel();
       widget.feedback.newBest();
+      if (!_adShownForRun) {
+        _adShownForRun = true;
+        unawaited(widget.ads?.showInterstitialAd() ?? Future<void>.value());
+      }
       setState(() => _winnerSeat = _currentTurn);
     } else {
       widget.feedback.error();
@@ -121,28 +131,34 @@ class _ParchiPassPlayScreenState extends State<ParchiPassPlayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('16 PARCHI • PASS & PLAY'),
-        actions: [
-          IconButton(
-            tooltip: 'New Deal',
-            onPressed: () {
-              widget.feedback.tap();
-              _startNewRound();
-            },
-            icon: const Icon(Icons.refresh_rounded),
+    return GameExitGuard(
+      ads: widget.ads,
+      isAdShownForRun: () => _adShownForRun,
+      onMarkAdShown: () => _adShownForRun = true,
+      onBeforeExit: () => _cooldownTimer?.cancel(),
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('16 PARCHI • PASS & PLAY'),
+          actions: [
+            IconButton(
+              tooltip: 'New Deal',
+              onPressed: () {
+                widget.feedback.tap();
+                _startNewRound();
+              },
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: _winnerSeat != null
+                ? _buildWinnerReveal()
+                : _isRevealed
+                    ? _buildActivePlayerHand()
+                    : _buildPrivacyCurtain(),
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: _winnerSeat != null
-              ? _buildWinnerReveal()
-              : _isRevealed
-                  ? _buildActivePlayerHand()
-                  : _buildPrivacyCurtain(),
         ),
       ),
     );

@@ -8,6 +8,7 @@ import '../../core/services/feedback_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../result_screen.dart';
 
 enum _LandmarkType {
@@ -221,8 +222,15 @@ class _PsychoMemoryScreenState extends State<PsychoMemoryScreen> {
     final progress = (_remainingSeconds / _phaseSeconds).clamp(0.0, 1.0);
     final isMemorize = _phase == _MemoryPhase.memorize;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('STATION MEMORY')),
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: () {
+        _tickTimer?.cancel();
+        _flashTimer?.cancel();
+        _stopwatch.stop();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('STATION MEMORY')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
@@ -325,6 +333,7 @@ class _PsychoMemoryScreenState extends State<PsychoMemoryScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 

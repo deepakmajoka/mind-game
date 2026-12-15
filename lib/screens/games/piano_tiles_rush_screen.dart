@@ -10,6 +10,7 @@ import '../../core/services/piano_sound_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../result_screen.dart';
 
 enum _RushPhase { ready, playing, gameOver }
@@ -292,8 +293,14 @@ class _PianoTilesRushScreenState extends State<PianoTilesRushScreen>
   Widget build(BuildContext context) {
     final accent = AppColors.accentFor(GameType.pianoTilesRush);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: () {
+        _ticker.stop();
+        _finishTimer?.cancel();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.background,
         title: Text(
@@ -462,6 +469,7 @@ class _PianoTilesRushScreenState extends State<PianoTilesRushScreen>
           ),
         ),
       ),
+    ),
     );
   }
 }

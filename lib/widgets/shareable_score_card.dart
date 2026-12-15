@@ -69,7 +69,7 @@ class ShareableScoreCard extends StatelessWidget {
                     border: Border.all(color: AppColors.border),
                   ),
                   child: Text(
-                    'MINDAGE',
+                    'BRAIN AGE & PUZZLES',
                     style: AppTypography.mono(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,

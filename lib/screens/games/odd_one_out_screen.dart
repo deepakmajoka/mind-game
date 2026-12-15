@@ -8,14 +8,52 @@ import '../../core/services/feedback_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../result_screen.dart';
 
-enum _GlyphType {
-  notchedRing,
-  arrowChevron,
-  pacArc,
-  dotCluster,
-  splitHex,
+enum OddGlyphType {
+  notchedRing(false),
+  lDotShape(false),
+  triangleTick(false),
+  pacArc(false),
+  dotCluster(true),
+  splitHex(false);
+
+  const OddGlyphType(this.isRotationallySymmetrical);
+
+  /// Whether rotating this base glyph alone can produce a visually identical tile.
+  final bool isRotationallySymmetrical;
+}
+
+enum OddGlyphMutation {
+  rotationOnly,
+  missingFeature,
+  extraCenterDot,
+  accentColorDot,
+  missingHexEdge,
+}
+
+/// Pure specification for one Odd-One-Out board, guaranteeing unmistakable difference.
+class OddGlyphBoard {
+  const OddGlyphBoard({
+    required this.gridSize,
+    required this.oddIndex,
+    required this.glyphType,
+    required this.glyphColor,
+    required this.accentColor,
+    required this.baseAngle,
+    required this.oddAngle,
+    required this.mutation,
+  });
+
+  final int gridSize;
+  final int oddIndex;
+  final OddGlyphType glyphType;
+  final Color glyphColor;
+  final Color accentColor;
+  final double baseAngle;
+  final double oddAngle;
+  final OddGlyphMutation mutation;
 }
 
 /// 45-second visual perception & mental rotation rush ("Odd One Out").
@@ -30,6 +68,75 @@ class OddOneOutScreen extends StatefulWidget {
   final StorageService storage;
   final FeedbackService feedback;
   final AdService ads;
+
+  /// Pure board generator exposed for deterministic & invariant testing.
+  static OddGlyphBoard generateBoardSpec({
+    required int gridSize,
+    required math.Random random,
+  }) {
+    final total = gridSize * gridSize;
+    final oddIndex = random.nextInt(total);
+    final glyphType =
+        OddGlyphType.values[random.nextInt(OddGlyphType.values.length)];
+
+    const palette = [
+      AppColors.neonMint,
+      AppColors.neonCyan,
+      AppColors.neonRose,
+      AppColors.neonGold,
+      AppColors.neonViolet,
+    ];
+    final glyphColor = palette[random.nextInt(palette.length)];
+    final Color accentColor = (glyphColor == AppColors.neonGold ||
+            glyphColor == AppColors.neonRose)
+        ? AppColors.neonCyan
+        : (random.nextBool() ? AppColors.neonGold : AppColors.neonMagenta);
+
+    final quarterTurns = random.nextInt(4);
+    final baseAngle = quarterTurns * (math.pi / 2);
+
+    // Pick allowed structural mutations; NEVER pick rotationOnly for symmetrical glyphs.
+    final allowedMutations = switch (glyphType) {
+      OddGlyphType.dotCluster => const [
+          OddGlyphMutation.missingFeature,
+          OddGlyphMutation.extraCenterDot,
+          OddGlyphMutation.accentColorDot,
+        ],
+      OddGlyphType.splitHex => const [
+          OddGlyphMutation.missingHexEdge,
+          OddGlyphMutation.missingFeature,
+          OddGlyphMutation.accentColorDot,
+          OddGlyphMutation.extraCenterDot,
+        ],
+      OddGlyphType.lDotShape ||
+      OddGlyphType.triangleTick ||
+      OddGlyphType.notchedRing ||
+      OddGlyphType.pacArc =>
+        const [
+          OddGlyphMutation.rotationOnly,
+          OddGlyphMutation.missingFeature,
+          OddGlyphMutation.accentColorDot,
+          OddGlyphMutation.extraCenterDot,
+        ],
+    };
+
+    final mutation = allowedMutations[random.nextInt(allowedMutations.length)];
+    final deltaTurn = random.nextBool() ? 1 : 2;
+    final oddAngle = mutation == OddGlyphMutation.rotationOnly
+        ? ((quarterTurns + deltaTurn) % 4) * (math.pi / 2)
+        : baseAngle;
+
+    return OddGlyphBoard(
+      gridSize: gridSize,
+      oddIndex: oddIndex,
+      glyphType: glyphType,
+      glyphColor: glyphColor,
+      accentColor: accentColor,
+      baseAngle: baseAngle,
+      oddAngle: oddAngle,
+      mutation: mutation,
+    );
+  }
 
   @override
   State<OddOneOutScreen> createState() => _OddOneOutScreenState();
@@ -55,12 +162,7 @@ class _OddOneOutScreenState extends State<OddOneOutScreen> {
   double _remainingSeconds = _durationSeconds;
 
   late int _gridSize;
-  late int _oddIndex;
-  late _GlyphType _glyphType;
-  late double _baseAngle;
-  late double _oddAngle;
-  late Color _glyphColor;
-  late bool _oddOmitFeature;
+  late OddGlyphBoard _board;
   int? _wrongFlashIndex;
 
   @override
@@ -87,31 +189,10 @@ class _OddOneOutScreenState extends State<OddOneOutScreen> {
   void _generateBoard() {
     _gridSize = _gridSizeForSolved(_solved);
     if (_gridSize > _maxGridReached) _maxGridReached = _gridSize;
-
-    final total = _gridSize * _gridSize;
-    _oddIndex = _random.nextInt(total);
-    _glyphType = _GlyphType.values[_random.nextInt(_GlyphType.values.length)];
-
-    const palette = [
-      AppColors.neonRose,
-      AppColors.neonCyan,
-      AppColors.neonGold,
-      AppColors.neonMint,
-      AppColors.neonViolet,
-    ];
-    _glyphColor = palette[_random.nextInt(palette.length)];
-
-    final quarterTurns = _random.nextInt(4);
-    _baseAngle = quarterTurns * (math.pi / 2);
-
-    // Odd tile rotates by 90° or 180°, or omits a key sub-feature.
-    _oddOmitFeature =
-        (_glyphType == _GlyphType.dotCluster || _glyphType == _GlyphType.splitHex) &&
-            _random.nextBool();
-    final deltaTurn = _random.nextBool() ? 1 : 2;
-    _oddAngle = _oddOmitFeature
-        ? _baseAngle
-        : ((quarterTurns + deltaTurn) % 4) * (math.pi / 2);
+    _board = OddOneOutScreen.generateBoardSpec(
+      gridSize: _gridSize,
+      random: _random,
+    );
   }
 
   void _startRush() {
@@ -146,7 +227,7 @@ class _OddOneOutScreenState extends State<OddOneOutScreen> {
   void _onTilePointerDown(int index) {
     if (!_started || _finishing) return;
 
-    if (index == _oddIndex) {
+    if (index == _board.oddIndex) {
       _solved++;
       widget.feedback.tap();
       setState(() {
@@ -208,12 +289,20 @@ class _OddOneOutScreenState extends State<OddOneOutScreen> {
   Widget build(BuildContext context) {
     final progress = (_remainingSeconds / _durationSeconds).clamp(0.0, 1.0);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('ODD ONE OUT')),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
-          child: _started ? _buildActiveRush(progress) : _buildStartView(),
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: () {
+        _tickTimer?.cancel();
+        _wrongFlashTimer?.cancel();
+        _stopwatch.stop();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('ODD ONE OUT')),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+            child: _started ? _buildActiveRush(progress) : _buildStartView(),
+          ),
         ),
       ),
     );
@@ -275,7 +364,7 @@ class _OddOneOutScreenState extends State<OddOneOutScreen> {
                   mainAxisSpacing: 8,
                 ),
                 itemBuilder: (context, index) {
-                  final isOdd = index == _oddIndex;
+                  final isOdd = index == _board.oddIndex;
                   final isWrong = _wrongFlashIndex == index;
                   return Listener(
                     behavior: HitTestBehavior.opaque,
@@ -298,10 +387,11 @@ class _OddOneOutScreenState extends State<OddOneOutScreen> {
                       padding: EdgeInsets.all(_gridSize >= 5 ? 6 : 10),
                       child: CustomPaint(
                         painter: _GlyphPainter(
-                          type: _glyphType,
-                          color: _glyphColor,
-                          angle: isOdd ? _oddAngle : _baseAngle,
-                          omitFeature: isOdd && _oddOmitFeature,
+                          type: _board.glyphType,
+                          color: _board.glyphColor,
+                          accentColor: _board.accentColor,
+                          angle: isOdd ? _board.oddAngle : _board.baseAngle,
+                          mutation: isOdd ? _board.mutation : null,
                         ),
                       ),
                     ),
@@ -313,7 +403,7 @@ class _OddOneOutScreenState extends State<OddOneOutScreen> {
         ),
         const SizedBox(height: 12),
         Text(
-          'Spot the single rotated or altered glyph. (−1.5s per wrong tap)',
+          'Spot the single structurally altered or rotated glyph. (−1.5s per wrong tap)',
           textAlign: TextAlign.center,
           style: AppTypography.display(
             fontSize: 13,
@@ -435,14 +525,16 @@ class _GlyphPainter extends CustomPainter {
   const _GlyphPainter({
     required this.type,
     required this.color,
+    required this.accentColor,
     required this.angle,
-    required this.omitFeature,
+    required this.mutation,
   });
 
-  final _GlyphType type;
+  final OddGlyphType type;
   final Color color;
+  final Color accentColor;
   final double angle;
-  final bool omitFeature;
+  final OddGlyphMutation? mutation;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -464,8 +556,17 @@ class _GlyphPainter extends CustomPainter {
       ..color = color
       ..style = PaintingStyle.fill;
 
+    final accentFill = Paint()
+      ..color = accentColor
+      ..style = PaintingStyle.fill;
+
+    final isMissing = mutation == OddGlyphMutation.missingFeature;
+    final hasExtraCenter = mutation == OddGlyphMutation.extraCenterDot;
+    final hasAccentDot = mutation == OddGlyphMutation.accentColorDot;
+    final isMissingHexEdge = mutation == OddGlyphMutation.missingHexEdge;
+
     switch (type) {
-      case _GlyphType.notchedRing:
+      case OddGlyphType.notchedRing:
         canvas.drawArc(
           Rect.fromCircle(center: Offset.zero, radius: r),
           0.38,
@@ -473,17 +574,54 @@ class _GlyphPainter extends CustomPainter {
           false,
           stroke,
         );
-        canvas.drawCircle(Offset(r * 0.36, 0), r * 0.18, fill);
-      case _GlyphType.arrowChevron:
-        final p = Path()
-          ..moveTo(-r * 0.75, 0)
-          ..lineTo(r * 0.65, 0)
-          ..moveTo(r * 0.12, -r * 0.6)
-          ..lineTo(r * 0.75, 0)
-          ..lineTo(r * 0.12, r * 0.6);
-        canvas.drawPath(p, stroke);
-        canvas.drawCircle(Offset(-r * 0.75, -r * 0.45), r * 0.16, fill);
-      case _GlyphType.pacArc:
+        if (!isMissing) {
+          canvas.drawCircle(
+            Offset(r * 0.36, 0),
+            r * 0.2,
+            hasAccentDot ? accentFill : fill,
+          );
+        }
+        if (hasExtraCenter) {
+          canvas.drawCircle(Offset(-r * 0.28, 0), r * 0.17, accentFill);
+        }
+
+      case OddGlyphType.lDotShape:
+        final d = r * 0.56;
+        final dotR = r * 0.21;
+        canvas.drawCircle(Offset(-d, -d), dotR, fill);
+        canvas.drawCircle(Offset(-d, 0), dotR, fill);
+        canvas.drawCircle(Offset(-d, d), dotR, fill);
+        if (!isMissing) {
+          canvas.drawCircle(
+            Offset(0.35 * r, d),
+            dotR,
+            hasAccentDot ? accentFill : fill,
+          );
+        }
+        if (hasExtraCenter) {
+          canvas.drawCircle(Offset(0.35 * r, -d), dotR, accentFill);
+        }
+
+      case OddGlyphType.triangleTick:
+        final tri = Path()
+          ..moveTo(0, -r * 0.85)
+          ..lineTo(r * 0.78, r * 0.68)
+          ..lineTo(-r * 0.78, r * 0.68)
+          ..close();
+        canvas.drawPath(tri, stroke);
+        // External tick mark on the right side
+        if (!isMissing) {
+          canvas.drawLine(
+            Offset(r * 0.38, -r * 0.08),
+            Offset(r * 0.88, -r * 0.34),
+            hasAccentDot ? (stroke..color = accentColor) : stroke,
+          );
+        }
+        if (hasExtraCenter) {
+          canvas.drawCircle(Offset(0, r * 0.18), r * 0.2, accentFill);
+        }
+
+      case OddGlyphType.pacArc:
         canvas.drawArc(
           Rect.fromCircle(center: Offset.zero, radius: r),
           0.55,
@@ -491,33 +629,54 @@ class _GlyphPainter extends CustomPainter {
           true,
           stroke,
         );
-      case _GlyphType.dotCluster:
+        if (!isMissing) {
+          canvas.drawCircle(
+            Offset(-r * 0.15, -r * 0.42),
+            r * 0.16,
+            hasAccentDot ? accentFill : fill,
+          );
+        }
+        if (hasExtraCenter) {
+          canvas.drawCircle(Offset(r * 0.62, 0), r * 0.18, accentFill);
+        }
+
+      case OddGlyphType.dotCluster:
+        // Symmetrical 2×2 4-dot square: ALWAYS altered structurally on odd tile.
         final d = r * 0.52;
         final dotR = r * 0.22;
         canvas.drawCircle(Offset(-d, -d), dotR, fill);
         canvas.drawCircle(Offset(d, -d), dotR, fill);
         canvas.drawCircle(Offset(-d, d), dotR, fill);
-        if (!omitFeature) {
-          canvas.drawCircle(Offset(d, d), dotR, fill);
-        } else {
-          canvas.drawCircle(Offset(d, d), dotR * 0.75, stroke);
+        if (!isMissing) {
+          canvas.drawCircle(
+            Offset(d, d),
+            dotR,
+            hasAccentDot ? accentFill : fill,
+          );
         }
-      case _GlyphType.splitHex:
-        final path = Path();
+        if (hasExtraCenter) {
+          canvas.drawCircle(Offset.zero, dotR * 0.95, accentFill);
+        }
+
+      case OddGlyphType.splitHex:
+        final vertices = <Offset>[
+          for (var i = 0; i < 6; i++)
+            Offset(
+              math.cos(i * math.pi / 3) * r,
+              math.sin(i * math.pi / 3) * r,
+            ),
+        ];
+        // Draw 6 hexagon edges individually so we can omit edge 0 cleanly
         for (var i = 0; i < 6; i++) {
-          final a = i * math.pi / 3;
-          final pt = Offset(math.cos(a) * r, math.sin(a) * r);
-          if (i == 0) {
-            path.moveTo(pt.dx, pt.dy);
-          } else {
-            path.lineTo(pt.dx, pt.dy);
-          }
+          if (isMissingHexEdge && i == 0) continue;
+          canvas.drawLine(vertices[i], vertices[(i + 1) % 6], stroke);
         }
-        path.close();
-        canvas.drawPath(path, stroke);
         canvas.drawLine(Offset.zero, Offset(r * 0.78, 0), stroke);
-        if (!omitFeature) {
+        if (!isMissing) {
           canvas.drawLine(Offset.zero, Offset(0, -r * 0.78), stroke);
+        }
+        if (hasAccentDot || hasExtraCenter) {
+          canvas.drawCircle(Offset.zero, r * 0.22, accentFill);
         }
     }
 
@@ -528,7 +687,8 @@ class _GlyphPainter extends CustomPainter {
   bool shouldRepaint(covariant _GlyphPainter oldDelegate) {
     return oldDelegate.type != type ||
         oldDelegate.color != color ||
+        oldDelegate.accentColor != accentColor ||
         oldDelegate.angle != angle ||
-        oldDelegate.omitFeature != omitFeature;
+        oldDelegate.mutation != mutation;
   }
 }

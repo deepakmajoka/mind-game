@@ -9,8 +9,13 @@ import '../core/theme/app_theme.dart';
 import '../core/utils/brain_age_calculator.dart';
 import '../models/game_result.dart';
 import 'games/card_flip_memory_screen.dart';
+import 'games/game_2048_screen.dart';
+import 'games/maze_runner_screen.dart';
 import 'games/mental_math_screen.dart';
+import 'games/minesweeper_screen.dart';
 import 'games/nback_memory_screen.dart';
+import 'games/neon_snake_screen.dart';
+import 'games/nonogram_screen.dart';
 import 'games/number_connect_screen.dart';
 import 'games/number_memory_screen.dart';
 import 'games/odd_one_out_screen.dart';
@@ -23,6 +28,7 @@ import 'games/psycho_directions_screen.dart';
 import 'games/psycho_memory_screen.dart';
 import 'games/psycho_perceptual_screen.dart';
 import 'games/reaction_game_screen.dart';
+import 'games/reverse_direction_screen.dart';
 import 'games/rmcs_hub_screen.dart';
 import 'games/schulte_game_screen.dart';
 import 'games/shell_shuffle_screen.dart';
@@ -30,6 +36,10 @@ import 'games/simon_piano_screen.dart';
 import 'games/sliding_puzzle_screen.dart';
 import 'games/stroop_test_screen.dart';
 import 'games/sudoku_game_screen.dart';
+import 'games/tower_hanoi_screen.dart';
+import 'games/vanishing_tictactoe_screen.dart';
+import 'games/water_sort_screen.dart';
+import 'games/word_anagram_screen.dart';
 
 /// Main hub displaying composite MindAge, daily streak, mute toggle, and 2-column grids
 /// for Railway CBAT Psycho Test Batteries and Cognitive & Reflex Arena games.
@@ -198,6 +208,56 @@ class _HomeDashboardState extends State<HomeDashboard> {
           feedback: widget.feedback,
           ads: widget.ads,
         ),
+      GameType.neonSnake => NeonSnakeScreen(
+          storage: widget.storage,
+          feedback: widget.feedback,
+          ads: widget.ads,
+        ),
+      GameType.towerHanoi => TowerHanoiScreen(
+          storage: widget.storage,
+          feedback: widget.feedback,
+          ads: widget.ads,
+        ),
+      GameType.waterSort => WaterSortScreen(
+          storage: widget.storage,
+          feedback: widget.feedback,
+          ads: widget.ads,
+        ),
+      GameType.wordAnagram => WordAnagramScreen(
+          storage: widget.storage,
+          feedback: widget.feedback,
+          ads: widget.ads,
+        ),
+      GameType.mazeRunner => MazeRunnerScreen(
+          storage: widget.storage,
+          feedback: widget.feedback,
+          ads: widget.ads,
+        ),
+      GameType.vanishingTicTacToe => VanishingTicTacToeScreen(
+          storage: widget.storage,
+          feedback: widget.feedback,
+          ads: widget.ads,
+        ),
+      GameType.minesweeper => MinesweeperScreen(
+          storage: widget.storage,
+          feedback: widget.feedback,
+          ads: widget.ads,
+        ),
+      GameType.nonogram => NonogramScreen(
+          storage: widget.storage,
+          feedback: widget.feedback,
+          ads: widget.ads,
+        ),
+      GameType.game2048 => Game2048Screen(
+          storage: widget.storage,
+          feedback: widget.feedback,
+          ads: widget.ads,
+        ),
+      GameType.reverseDirection => ReverseDirectionScreen(
+          storage: widget.storage,
+          feedback: widget.feedback,
+          ads: widget.ads,
+        ),
     };
 
     await Navigator.of(context).push(
@@ -225,7 +285,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
         child: CustomScrollView(
           slivers: [
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
               sliver: SliverList.list(
                 children: [
                   _TopHeader(
@@ -241,9 +301,40 @@ class _HomeDashboardState extends State<HomeDashboard> {
                     gamesPlayed: _gamesPlayed,
                     streak: _streak,
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
                   const _SectionHeader(
-                    title: 'OFFLINE PARTY & MULTIPLAYER',
+                    title: 'RAILWAY CBAT PSYCHO TEST',
+                    badge: 'EXAM PREP • 5 BATTERIES',
+                    badgeColor: AppColors.neonGold,
+                  ),
+                ],
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              sliver: _buildSliverGrid(psychoGames),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+              sliver: SliverToBoxAdapter(
+                child: _SectionHeader(
+                  title: 'BRAIN AGE, MEMORY & LOGIC PUZZLES',
+                  badge:
+                      '${_report.calibratedCount}/${_report.totalGames} CALIBRATED',
+                  badgeColor: AppColors.neonCyan,
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              sliver: _buildSliverGrid(arenaGames),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+              sliver: SliverList.list(
+                children: [
+                  const _SectionHeader(
+                    title: 'PARTY & MULTIPLAYER GAMES',
                     badge: 'BOTS • PASS & PLAY • QR',
                     badgeColor: AppColors.neonGold,
                   ),
@@ -279,23 +370,6 @@ class _HomeDashboardState extends State<HomeDashboard> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 22),
-                  _SectionHeader(
-                    title: 'RAILWAY CBAT PSYCHO TEST',
-                    badge: 'EXAM PREP • 5 BATTERIES',
-                    badgeColor: AppColors.neonGold,
-                  ),
-                  const SizedBox(height: 12),
-                  _buildTwoColumnGrid(psychoGames),
-                  const SizedBox(height: 24),
-                  _SectionHeader(
-                    title: 'COGNITIVE & REFLEX ARENA',
-                    badge:
-                        '${_report.calibratedCount}/${_report.totalGames} CALIBRATED',
-                    badgeColor: AppColors.neonCyan,
-                  ),
-                  const SizedBox(height: 12),
-                  _buildTwoColumnGrid(arenaGames),
                 ],
               ),
             ),
@@ -305,10 +379,8 @@ class _HomeDashboardState extends State<HomeDashboard> {
     );
   }
 
-  Widget _buildTwoColumnGrid(List<GameType> items) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+  Widget _buildSliverGrid(List<GameType> items) {
+    return SliverGrid.builder(
       itemCount: items.length,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
@@ -492,12 +564,16 @@ class _TopHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'MINDAGE',
-                style: AppTypography.display(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.6,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Brain Age & Puzzles',
+                  style: AppTypography.display(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.3,
+                  ),
                 ),
               ),
               const SizedBox(height: 2),

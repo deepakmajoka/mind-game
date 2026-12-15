@@ -167,7 +167,7 @@ class _ResultScreenState extends State<ResultScreen>
         ShareParams(
           files: [XFile(file.path)],
           text:
-              'I scored ${widget.result.formattedScore} (${widget.result.topPercentileLabel}) in ${widget.result.gameType.title} on MindAge! $brainAgeText',
+              'I scored ${widget.result.formattedScore} (${widget.result.topPercentileLabel}) in ${widget.result.gameType.title} on Brain Age & Puzzles! $brainAgeText',
         ),
       );
     } catch (_) {

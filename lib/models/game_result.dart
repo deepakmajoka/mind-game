@@ -22,6 +22,16 @@ enum GameType {
   pianoTilesRush,
   cardFlipMemory,
   shellShuffle,
+  neonSnake,
+  towerHanoi,
+  waterSort,
+  wordAnagram,
+  mazeRunner,
+  vanishingTicTacToe,
+  minesweeper,
+  nonogram,
+  game2048,
+  reverseDirection,
 }
 
 /// Metadata and formatting helpers for each [GameType].
@@ -52,6 +62,16 @@ extension GameTypeMetadata on GameType {
       case GameType.pianoTilesRush:
       case GameType.cardFlipMemory:
       case GameType.shellShuffle:
+      case GameType.neonSnake:
+      case GameType.towerHanoi:
+      case GameType.waterSort:
+      case GameType.wordAnagram:
+      case GameType.mazeRunner:
+      case GameType.vanishingTicTacToe:
+      case GameType.minesweeper:
+      case GameType.nonogram:
+      case GameType.game2048:
+      case GameType.reverseDirection:
         return false;
     }
   }
@@ -102,6 +122,26 @@ extension GameTypeMetadata on GameType {
         return 'card_flip_memory';
       case GameType.shellShuffle:
         return 'shell_shuffle';
+      case GameType.neonSnake:
+        return 'neon_snake';
+      case GameType.towerHanoi:
+        return 'tower_hanoi';
+      case GameType.waterSort:
+        return 'water_sort';
+      case GameType.wordAnagram:
+        return 'word_anagram';
+      case GameType.mazeRunner:
+        return 'maze_runner';
+      case GameType.vanishingTicTacToe:
+        return 'vanishing_tic_tac_toe';
+      case GameType.minesweeper:
+        return 'minesweeper';
+      case GameType.nonogram:
+        return 'nonogram';
+      case GameType.game2048:
+        return 'game_2048';
+      case GameType.reverseDirection:
+        return 'reverse_direction';
     }
   }
 
@@ -152,6 +192,26 @@ extension GameTypeMetadata on GameType {
         return 'Card Flip Match';
       case GameType.shellShuffle:
         return 'Shell Shuffle';
+      case GameType.neonSnake:
+        return 'Neon Mind Snake';
+      case GameType.towerHanoi:
+        return 'Tower of Hanoi';
+      case GameType.waterSort:
+        return 'Color Water Sort';
+      case GameType.wordAnagram:
+        return 'Word Anagram Blitz';
+      case GameType.mazeRunner:
+        return 'Neon Maze Runner';
+      case GameType.vanishingTicTacToe:
+        return 'Vanishing XO';
+      case GameType.minesweeper:
+        return 'Minesweeper Grid';
+      case GameType.nonogram:
+        return 'Nonogram Cross';
+      case GameType.game2048:
+        return '2048 Merge';
+      case GameType.reverseDirection:
+        return 'Reverse Reflex';
     }
   }
 
@@ -202,6 +262,26 @@ extension GameTypeMetadata on GameType {
         return '3D spatial pair memory';
       case GameType.shellShuffle:
         return 'Multi-orb visual tracking';
+      case GameType.neonSnake:
+        return 'Dynamic color-rule arcade';
+      case GameType.towerHanoi:
+        return 'Multi-step peg planning';
+      case GameType.waterSort:
+        return 'Liquid logic categorization';
+      case GameType.wordAnagram:
+        return '60s scrambled word blitz';
+      case GameType.mazeRunner:
+        return 'Spatial corridor pathfinder';
+      case GameType.vanishingTicTacToe:
+        return '3-piece zero-draw strategy';
+      case GameType.minesweeper:
+        return '6×6 & 8×8 logic sweep';
+      case GameType.nonogram:
+        return '5×5 clue deduction';
+      case GameType.game2048:
+        return '4×4 exponential merge';
+      case GameType.reverseDirection:
+        return '45s Stroop arrow switch';
     }
   }
 
@@ -224,6 +304,12 @@ extension GameTypeMetadata on GameType {
       case GameType.numberConnect:
       case GameType.parchiGame:
       case GameType.cardFlipMemory:
+      case GameType.towerHanoi:
+      case GameType.waterSort:
+      case GameType.mazeRunner:
+      case GameType.vanishingTicTacToe:
+      case GameType.minesweeper:
+      case GameType.nonogram:
         return 's';
       case GameType.mentalMath:
       case GameType.psychoDirections:
@@ -231,7 +317,13 @@ extension GameTypeMetadata on GameType {
       case GameType.psychoConcentration:
       case GameType.rmcsGame:
       case GameType.shellShuffle:
+      case GameType.game2048:
+      case GameType.reverseDirection:
         return 'pts';
+      case GameType.neonSnake:
+        return 'orbs';
+      case GameType.wordAnagram:
+        return 'words';
       case GameType.pianoTilesRush:
         return 'tiles';
       case GameType.nBackMemory:
@@ -254,6 +346,12 @@ extension GameTypeMetadata on GameType {
       case GameType.numberConnect:
       case GameType.parchiGame:
       case GameType.cardFlipMemory:
+      case GameType.towerHanoi:
+      case GameType.waterSort:
+      case GameType.mazeRunner:
+      case GameType.vanishingTicTacToe:
+      case GameType.minesweeper:
+      case GameType.nonogram:
         return true;
       case GameType.numberMemory:
       case GameType.patternMemory:
@@ -271,6 +369,10 @@ extension GameTypeMetadata on GameType {
       case GameType.simonPiano:
       case GameType.pianoTilesRush:
       case GameType.shellShuffle:
+      case GameType.neonSnake:
+      case GameType.wordAnagram:
+      case GameType.game2048:
+      case GameType.reverseDirection:
         return false;
     }
   }
@@ -294,6 +396,10 @@ extension GameTypeMetadata on GameType {
       case GameType.simonPiano:
       case GameType.pianoTilesRush:
       case GameType.shellShuffle:
+      case GameType.neonSnake:
+      case GameType.wordAnagram:
+      case GameType.game2048:
+      case GameType.reverseDirection:
         return score.round().toString();
       case GameType.schulte:
       case GameType.numberConnect:
@@ -302,6 +408,12 @@ extension GameTypeMetadata on GameType {
       case GameType.slidingPuzzle:
       case GameType.parchiGame:
       case GameType.cardFlipMemory:
+      case GameType.towerHanoi:
+      case GameType.waterSort:
+      case GameType.mazeRunner:
+      case GameType.vanishingTicTacToe:
+      case GameType.minesweeper:
+      case GameType.nonogram:
         return score.toStringAsFixed(1);
     }
   }
@@ -325,6 +437,12 @@ extension GameTypeMetadata on GameType {
       case GameType.slidingPuzzle:
       case GameType.parchiGame:
       case GameType.cardFlipMemory:
+      case GameType.towerHanoi:
+      case GameType.waterSort:
+      case GameType.mazeRunner:
+      case GameType.vanishingTicTacToe:
+      case GameType.minesweeper:
+      case GameType.nonogram:
         return '${score.toStringAsFixed(1)} s';
       case GameType.numberConnect:
         return '${score.toStringAsFixed(2)} s';
@@ -342,9 +460,15 @@ extension GameTypeMetadata on GameType {
       case GameType.psychoConcentration:
       case GameType.rmcsGame:
       case GameType.shellShuffle:
+      case GameType.game2048:
+      case GameType.reverseDirection:
         return '${score.round()} pts';
       case GameType.pianoTilesRush:
         return '${score.round()} tiles';
+      case GameType.neonSnake:
+        return '${score.round()} orbs';
+      case GameType.wordAnagram:
+        return '${score.round()} words';
     }
   }
 }

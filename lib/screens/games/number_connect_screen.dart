@@ -8,6 +8,7 @@ import '../../core/services/feedback_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../result_screen.dart';
 
 enum _CuttingMode {
@@ -102,6 +103,7 @@ class _NumberConnectScreenState extends State<NumberConnectScreen> {
   bool _errorFlash = false;
   bool _soloGameOver = false;
   bool _finishing = false;
+  bool _adShownForRun = false;
 
   @override
   void initState() {
@@ -150,6 +152,7 @@ class _NumberConnectScreenState extends State<NumberConnectScreen> {
       _errorFlash = false;
       _soloGameOver = false;
       _finishing = false;
+      _adShownForRun = false;
     });
   }
 
@@ -565,13 +568,20 @@ class _NumberConnectScreenState extends State<NumberConnectScreen> {
       }
     });
 
+    if ((_soloGameOver || _winner != null) && !_adShownForRun) {
+      _adShownForRun = true;
+      unawaited(widget.ads.showInterstitialAd());
+    }
+
     _errorFlashTimer = Timer(const Duration(milliseconds: 350), () {
       if (mounted) setState(() => _errorFlash = false);
     });
   }
 
   Future<void> _completeSoloRun() async {
+    if (_finishing || _adShownForRun) return;
     _finishing = true;
+    _adShownForRun = true;
     _isDragging = false;
     _stopwatch.stop();
     _clockTimer?.cancel();
@@ -602,8 +612,17 @@ class _NumberConnectScreenState extends State<NumberConnectScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
+    return GameExitGuard(
+      ads: widget.ads,
+      isAdShownForRun: () => _adShownForRun,
+      onMarkAdShown: () => _adShownForRun = true,
+      onBeforeExit: () {
+        _clockTimer?.cancel();
+        _errorFlashTimer?.cancel();
+        _stopwatch.stop();
+      },
+      child: Scaffold(
+        appBar: AppBar(
         title: const Text('NUMBER CUTTING 1–15'),
         actions: [
           IconButton(
@@ -723,6 +742,7 @@ class _NumberConnectScreenState extends State<NumberConnectScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 

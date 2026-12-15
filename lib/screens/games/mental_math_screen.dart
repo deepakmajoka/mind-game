@@ -8,6 +8,7 @@ import '../../core/services/feedback_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../result_screen.dart';
 
 enum _MathMode {
@@ -338,12 +339,20 @@ class _MentalMathScreenState extends State<MentalMathScreen> {
   Widget build(BuildContext context) {
     final progress = (_remainingSeconds / _blitzDurationSeconds).clamp(0.0, 1.0);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('SPEED MATH BLITZ')),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
-          child: _started ? _buildActiveBlitz(progress) : _buildStartView(),
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: () {
+        _tickTimer?.cancel();
+        _flashTimer?.cancel();
+        _stopwatch.stop();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('SPEED MATH BLITZ')),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+            child: _started ? _buildActiveBlitz(progress) : _buildStartView(),
+          ),
         ),
       ),
     );

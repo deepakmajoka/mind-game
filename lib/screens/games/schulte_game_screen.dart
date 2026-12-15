@@ -8,6 +8,7 @@ import '../../core/services/feedback_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../result_screen.dart';
 
 /// 5x5 Schulte Table peripheral vision and attention velocity test.
@@ -142,8 +143,15 @@ class _SchulteGameScreenState extends State<SchulteGameScreen> {
   Widget build(BuildContext context) {
     final displayTime = _elapsedSeconds + (_mistakes * _mistakePenaltySeconds);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('SCHULTE TABLE')),
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: () {
+        _uiTimer?.cancel();
+        _wrongFlashTimer?.cancel();
+        _stopwatch.stop();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('SCHULTE TABLE')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
@@ -179,6 +187,7 @@ class _SchulteGameScreenState extends State<SchulteGameScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 

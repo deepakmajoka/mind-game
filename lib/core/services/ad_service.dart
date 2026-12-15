@@ -6,7 +6,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'storage_service.dart';
 
-/// Manages AdMob initialization, result-screen banners, and post-game interstitials.
+/// Manages AdMob initialization, result-screen banners, and full-screen interstitials.
 ///
 /// Strictly enforces zero ads during active gameplay and degrades gracefully offline.
 class AdService {
@@ -24,12 +24,19 @@ class AdService {
   static const String _iosInterstitialId =
       'ca-app-pub-3940256099942544/4411468910';
 
-  /// Show an interstitial every 3 completed games (never mid-game).
-  static const int _interstitialInterval = 3;
-
   InterstitialAd? _interstitialAd;
   bool _isInitialized = false;
   bool _isLoadingInterstitial = false;
+  bool _isShowingInterstitial = false;
+  int _interstitialAttemptCount = 0;
+
+  /// Optional test hook invoked whenever [showInterstitialAd] is requested.
+  @visibleForTesting
+  VoidCallback? onInterstitialRequestedForTest;
+
+  /// Number of times [showInterstitialAd] has been triggered (100% frequency).
+  @visibleForTesting
+  int get interstitialAttemptCount => _interstitialAttemptCount;
 
   bool get _isMobileSupported =>
       !kIsWeb && (Platform.isAndroid || Platform.isIOS);
@@ -40,7 +47,7 @@ class AdService {
   String get interstitialAdUnitId =>
       Platform.isAndroid ? _androidInterstitialId : _iosInterstitialId;
 
-  /// Initializes the Mobile Ads SDK and preloads an interstitial if supported.
+  /// Initializes the Mobile Ads SDK and immediately preloads an interstitial.
   Future<void> init() async {
     if (!_isMobileSupported || _isInitialized) return;
     try {
@@ -52,7 +59,7 @@ class AdService {
     }
   }
 
-  /// Preloads an interstitial ad in the background for post-game transitions.
+  /// Preloads an interstitial ad in the background for post-game or exit transitions.
   void preloadInterstitial() {
     if (!_isMobileSupported || !_isInitialized) return;
     if (_interstitialAd != null || _isLoadingInterstitial) return;
@@ -79,53 +86,78 @@ class AdService {
     }
   }
 
-  /// Records a completed game and shows an interstitial every 3rd game if loaded.
+  /// Triggers an interstitial ad at 100% frequency whenever called.
   ///
-  /// Always resolves cleanly even when offline or when no ad is cached.
-  Future<void> onGameCompleted() async {
-    final total = await _storage.incrementGamesPlayed();
-    if (!_isMobileSupported || !_isInitialized) return;
+  /// When offline, unsupported, or if the ad is not yet cached, immediately
+  /// invokes [onComplete] without blocking or throwing, and triggers preload.
+  Future<void> showInterstitialAd({VoidCallback? onComplete}) async {
+    if (_isShowingInterstitial) {
+      onComplete?.call();
+      return;
+    }
 
-    if (total % _interstitialInterval != 0) {
-      if (_interstitialAd == null) {
-        preloadInterstitial();
-      }
+    _interstitialAttemptCount++;
+    onInterstitialRequestedForTest?.call();
+
+    if (!_isMobileSupported || !_isInitialized) {
+      onComplete?.call();
       return;
     }
 
     final ad = _interstitialAd;
     if (ad == null) {
       preloadInterstitial();
+      onComplete?.call();
       return;
     }
 
+    _isShowingInterstitial = true;
     _interstitialAd = null;
     final completer = Completer<void>();
+    var completed = false;
+
+    void finish() {
+      _isShowingInterstitial = false;
+      if (!completed) {
+        completed = true;
+        onComplete?.call();
+      }
+      if (!completer.isCompleted) {
+        completer.complete();
+      }
+    }
 
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (shownAd) {
         shownAd.dispose();
         preloadInterstitial();
-        if (!completer.isCompleted) completer.complete();
+        finish();
       },
       onAdFailedToShowFullScreenContent: (shownAd, _) {
         shownAd.dispose();
         preloadInterstitial();
-        if (!completer.isCompleted) completer.complete();
+        finish();
       },
     );
 
     try {
       await ad.show();
-      // Safety timeout so navigation never hangs if platform callback stalls.
+      // Safety timeout so navigation never hangs if a platform callback stalls.
       await completer.future.timeout(
         const Duration(seconds: 30),
-        onTimeout: () {},
+        onTimeout: finish,
       );
     } catch (_) {
       ad.dispose();
       preloadInterstitial();
+      finish();
     }
+  }
+
+  /// Records a completed game and triggers a full-screen interstitial (100% rate).
+  Future<void> onGameCompleted() async {
+    await _storage.incrementGamesPlayed();
+    await showInterstitialAd();
   }
 
   /// Creates and loads a banner ad for the Result Screen, or returns `null` if unsupported.

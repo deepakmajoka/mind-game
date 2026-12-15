@@ -232,6 +232,7 @@ class _RmcsHubScreenState extends State<RmcsHubScreen> {
                 onTap: () => _launch(
                   RmcsPassPlayScreen(
                     feedback: widget.feedback,
+                    ads: widget.ads,
                     playerNames: _resolvedNames(),
                     totalRounds: _roundPreset.count,
                   ),
@@ -246,6 +247,7 @@ class _RmcsHubScreenState extends State<RmcsHubScreen> {
                 onTap: () => _launch(
                   RmcsHotspotScreen(
                     feedback: widget.feedback,
+                    ads: widget.ads,
                     totalRounds: _roundPreset.count,
                     defaultName: _resolvedNames().first,
                   ),

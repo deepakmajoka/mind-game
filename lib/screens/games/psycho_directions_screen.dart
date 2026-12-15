@@ -8,6 +8,7 @@ import '../../core/services/feedback_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../result_screen.dart';
 
 enum _DirectionQuestionKind {
@@ -275,12 +276,20 @@ class _PsychoDirectionsScreenState extends State<PsychoDirectionsScreen> {
   Widget build(BuildContext context) {
     final progress = (_remainingSeconds / _durationSeconds).clamp(0.0, 1.0);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('DIRECTIONS & WATCH')),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-          child: _started ? _buildActiveTest(progress) : _buildStartView(),
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: () {
+        _tickTimer?.cancel();
+        _flashTimer?.cancel();
+        _stopwatch.stop();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('DIRECTIONS & WATCH')),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+            child: _started ? _buildActiveTest(progress) : _buildStartView(),
+          ),
         ),
       ),
     );

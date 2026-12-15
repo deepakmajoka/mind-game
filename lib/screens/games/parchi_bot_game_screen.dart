@@ -9,6 +9,7 @@ import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
 import '../../models/parchi_models.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../../widgets/parchi_card_widget.dart';
 import '../result_screen.dart';
 
@@ -247,9 +248,18 @@ class _ParchiBotGameScreenState extends State<ParchiBotGameScreen> {
   Widget build(BuildContext context) {
     final canHumanShow = _hasFourMatching(_hands[0]);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('16 PARCHI • VS BOTS'),
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: () {
+        _clockTimer?.cancel();
+        _botTurnTimer?.cancel();
+        _botShowTimer?.cancel();
+        _cooldownTimer?.cancel();
+        _stopwatch.stop();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('16 PARCHI • VS BOTS'),
         actions: [
           IconButton(
             tooltip: 'Restart Deal',
@@ -321,6 +331,7 @@ class _ParchiBotGameScreenState extends State<ParchiBotGameScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 

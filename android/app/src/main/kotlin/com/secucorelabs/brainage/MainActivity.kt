@@ -1,4 +1,4 @@
-package com.example.erpsalesone
+package com.secucorelabs.brainage
 
 import io.flutter.embedding.android.FlutterActivity
 

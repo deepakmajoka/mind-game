@@ -9,6 +9,7 @@ import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
 import '../../models/rmcs_models.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../../widgets/rmcs_scoreboard_sheet.dart';
 import '../result_screen.dart';
 
@@ -164,9 +165,12 @@ class _RmcsBotScreenState extends State<RmcsBotScreen> {
     final rajaSeat = _roles.indexOf(RmcsRole.raja);
     final humanIsMantri = mantriSeat == 0;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('RMCS • VS BOTS'),
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: () => _phaseTimer?.cancel(),
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('RMCS • VS BOTS'),
         actions: [
           if (widget.totalRounds == null && _history.isNotEmpty)
             TextButton(
@@ -287,6 +291,7 @@ class _RmcsBotScreenState extends State<RmcsBotScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }

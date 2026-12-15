@@ -8,6 +8,7 @@ import '../../core/services/feedback_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../result_screen.dart';
 
 enum _CardGridMode { grid4x4, grid4x5 }
@@ -293,8 +294,14 @@ class _CardFlipMemoryScreenState extends State<CardFlipMemoryScreen> {
     final accent = AppColors.accentFor(GameType.cardFlipMemory);
     final elapsedText = (_stopwatch.elapsedMilliseconds / 1000.0).toStringAsFixed(1);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: () {
+        _cancelTimers();
+        _stopwatch.stop();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.background,
         title: Text(
@@ -448,6 +455,7 @@ class _CardFlipMemoryScreenState extends State<CardFlipMemoryScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 

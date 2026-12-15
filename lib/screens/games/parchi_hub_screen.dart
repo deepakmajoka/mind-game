@@ -194,6 +194,7 @@ class _ParchiHubScreenState extends State<ParchiHubScreen> {
                 onTap: () => _launch(
                   ParchiPassPlayScreen(
                     feedback: widget.feedback,
+                    ads: widget.ads,
                     theme: _selectedTheme,
                   ),
                 ),
@@ -207,6 +208,7 @@ class _ParchiHubScreenState extends State<ParchiHubScreen> {
                 onTap: () => _launch(
                   ParchiHotspotScreen(
                     feedback: widget.feedback,
+                    ads: widget.ads,
                     theme: _selectedTheme,
                   ),
                 ),

@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../core/services/ad_service.dart';
 import '../../core/services/feedback_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/rmcs_models.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../../widgets/rmcs_scoreboard_sheet.dart';
 
 enum _PassPlayPhase {
@@ -18,10 +22,12 @@ class RmcsPassPlayScreen extends StatefulWidget {
     super.key,
     required this.feedback,
     required this.playerNames,
+    this.ads,
     this.totalRounds = 5,
   });
 
   final FeedbackService feedback;
+  final AdService? ads;
   final List<String> playerNames;
   final int? totalRounds;
 
@@ -39,6 +45,7 @@ class _RmcsPassPlayScreenState extends State<RmcsPassPlayScreen> {
   bool _isHoldingPeek = false;
   bool _hasPeekedCurrent = false;
   RmcsRoundRecord? _lastRecord;
+  bool _adShownForRun = false;
 
   @override
   void initState() {
@@ -99,6 +106,7 @@ class _RmcsPassPlayScreenState extends State<RmcsPassPlayScreen> {
     widget.feedback.tap();
     _history.clear();
     _roundNumber = 0;
+    _adShownForRun = false;
     _startNewRound();
   }
 
@@ -108,44 +116,55 @@ class _RmcsPassPlayScreenState extends State<RmcsPassPlayScreen> {
         ? 'ROUND $_roundNumber / ${widget.totalRounds}'
         : 'ROUND $_roundNumber (ENDLESS)';
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('RMCS • PASS & PLAY'),
-        actions: [
-          if (widget.totalRounds == null && _history.isNotEmpty)
-            TextButton(
-              onPressed: () => setState(() => _phase = _PassPlayPhase.matchPodium),
-              child: Text(
-                'FINISH',
-                style: AppTypography.mono(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.neonGold,
+    return GameExitGuard(
+      ads: widget.ads,
+      isAdShownForRun: () => _adShownForRun,
+      onMarkAdShown: () => _adShownForRun = true,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('RMCS • PASS & PLAY'),
+          actions: [
+            if (widget.totalRounds == null && _history.isNotEmpty)
+              TextButton(
+                onPressed: () {
+                  if (!_adShownForRun) {
+                    _adShownForRun = true;
+                    unawaited(widget.ads?.showInterstitialAd() ?? Future<void>.value());
+                  }
+                  setState(() => _phase = _PassPlayPhase.matchPodium);
+                },
+                child: Text(
+                  'FINISH',
+                  style: AppTypography.mono(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.neonGold,
+                  ),
                 ),
               ),
+          ],
+        ),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+            child: Column(
+              children: [
+                RmcsCompactScoreBar(
+                  playerNames: widget.playerNames,
+                  history: _history,
+                  roundLabel: roundLabel,
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: switch (_phase) {
+                    _PassPlayPhase.privacyPeek => _buildPrivacyCurtain(),
+                    _PassPlayPhase.mantriGuess => _buildTableGuess(),
+                    _PassPlayPhase.roundResolved => _buildTableGuess(),
+                    _PassPlayPhase.matchPodium => _buildPodium(),
+                  },
+                ),
+              ],
             ),
-        ],
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-          child: Column(
-            children: [
-              RmcsCompactScoreBar(
-                playerNames: widget.playerNames,
-                history: _history,
-                roundLabel: roundLabel,
-              ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: switch (_phase) {
-                  _PassPlayPhase.privacyPeek => _buildPrivacyCurtain(),
-                  _PassPlayPhase.mantriGuess => _buildTableGuess(),
-                  _PassPlayPhase.roundResolved => _buildTableGuess(),
-                  _PassPlayPhase.matchPodium => _buildPodium(),
-                },
-              ),
-            ],
           ),
         ),
       ),
@@ -395,6 +414,10 @@ class _RmcsPassPlayScreenState extends State<RmcsPassPlayScreen> {
               onPressed: () {
                 widget.feedback.tap();
                 if (_isFinalRound) {
+                  if (!_adShownForRun) {
+                    _adShownForRun = true;
+                    unawaited(widget.ads?.showInterstitialAd() ?? Future<void>.value());
+                  }
                   setState(() => _phase = _PassPlayPhase.matchPodium);
                 } else {
                   _startNewRound();

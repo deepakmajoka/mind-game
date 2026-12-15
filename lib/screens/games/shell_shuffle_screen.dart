@@ -8,6 +8,7 @@ import '../../core/services/feedback_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../result_screen.dart';
 
 enum _ShufflePhase { ready, revealing, shuffling, guessing, verifying }
@@ -254,8 +255,14 @@ class _ShellShuffleScreenState extends State<ShellShuffleScreen>
   Widget build(BuildContext context) {
     final accent = AppColors.accentFor(GameType.shellShuffle);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: () {
+        _phaseTimer?.cancel();
+        _swapController.stop();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.background,
         title: Text(
@@ -339,6 +346,7 @@ class _ShellShuffleScreenState extends State<ShellShuffleScreen>
           ),
         ),
       ),
+    ),
     );
   }
 

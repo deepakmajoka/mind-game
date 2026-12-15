@@ -8,6 +8,7 @@ import '../../core/services/feedback_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../result_screen.dart';
 
 enum _NeonShape {
@@ -192,12 +193,19 @@ class _NBackMemoryScreenState extends State<NBackMemoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('N-BACK MEMORY')),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
-          child: _started ? _buildActiveRun() : _buildStartScreen(),
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: () {
+        _phaseTimer?.cancel();
+        _flashTimer?.cancel();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('N-BACK MEMORY')),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+            child: _started ? _buildActiveRun() : _buildStartScreen(),
+          ),
         ),
       ),
     );

@@ -60,7 +60,7 @@ class ReflexBrainAgeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'MindAge',
+      title: 'Brain Age & Puzzles',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       home: HomeDashboard(

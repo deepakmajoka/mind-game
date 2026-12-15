@@ -8,6 +8,7 @@ import '../../core/services/feedback_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../result_screen.dart';
 
 enum _ReactionPhase {
@@ -176,10 +177,16 @@ class _ReactionGameScreenState extends State<ReactionGameScreen> {
     final subForeground =
         isReady ? AppColors.background.withValues(alpha: 0.8) : AppColors.textSecondary;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('REACTION TIME'),
-      ),
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: () {
+        _delayTimer?.cancel();
+        _stopwatch.stop();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('REACTION TIME'),
+        ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
@@ -252,6 +259,7 @@ class _ReactionGameScreenState extends State<ReactionGameScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 

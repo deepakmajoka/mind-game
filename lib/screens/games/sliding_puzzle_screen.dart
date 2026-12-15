@@ -10,6 +10,7 @@ import '../../core/services/feedback_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../result_screen.dart';
 
 enum _ArtTheme {
@@ -259,8 +260,14 @@ class _SlidingPuzzleScreenState extends State<SlidingPuzzleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('PICTURE PUZZLE')),
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: () {
+        _clockTimer?.cancel();
+        _stopwatch.stop();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('PICTURE PUZZLE')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
@@ -339,6 +346,7 @@ class _SlidingPuzzleScreenState extends State<SlidingPuzzleScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 

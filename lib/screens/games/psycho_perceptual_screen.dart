@@ -8,22 +8,27 @@ import '../../core/services/feedback_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_result.dart';
+import '../../widgets/game_exit_guard.dart';
 import '../result_screen.dart';
 
-class _HexPattern {
-  const _HexPattern({
+class HexPatternSpec {
+  const HexPatternSpec({
     required this.rotationStep,
+    required this.edgeMask,
     required this.spokeMask,
     required this.dotMask,
     required this.hasInnerTriangle,
     required this.invertTriangle,
+    this.centerDotColor,
   });
 
   final int rotationStep; // 0..5 (60 deg increments)
+  final int edgeMask; // 6-bit outer edge mask (0x3F = all 6 edges intact)
   final int spokeMask; // 6-bit mask
   final int dotMask; // 6-bit mask
   final bool hasInnerTriangle;
   final bool invertTriangle;
+  final Color? centerDotColor;
 }
 
 /// Railway CBAT Battery 5: Perceptual Speed — Hexagon & Signal Test (45s).
@@ -38,6 +43,101 @@ class PsychoPerceptualScreen extends StatefulWidget {
   final StorageService storage;
   final FeedbackService feedback;
   final AdService ads;
+
+  /// Pure cluster generator exposed for invariant testing.
+  static ({List<HexPatternSpec> hexes, int oddIndex, Color clusterColor})
+      generateClusterSpec({
+    required int clusterCount,
+    required math.Random random,
+  }) {
+    const palette = [
+      AppColors.neonMagenta,
+      AppColors.neonCyan,
+      AppColors.neonGold,
+      AppColors.neonMint,
+      AppColors.neonSky,
+    ];
+    final clusterColor = palette[random.nextInt(palette.length)];
+
+    final baseSpokes = 0x15 ^ (1 << random.nextInt(6)); // 2 or 4 spokes
+    final baseDots = 0x2A ^ (1 << random.nextInt(6));
+    final invert = random.nextBool();
+
+    final oddIndex = random.nextInt(clusterCount);
+    final mutationKind = random.nextInt(4);
+
+    // Ensure spoke/dot count strictly differs on spoke/dot mutations so rotation can NEVER mimic it.
+    int bitCount(int mask) {
+      int c = 0;
+      for (int b = 0; b < 6; b++) {
+        if ((mask & (1 << b)) != 0) c++;
+      }
+      return c;
+    }
+
+    int toggleOneBit(int mask) => mask ^ (1 << random.nextInt(6));
+
+    final altSpokes = toggleOneBit(baseSpokes);
+    final altDots = toggleOneBit(baseDots);
+    assert(bitCount(altSpokes) != bitCount(baseSpokes));
+    assert(bitCount(altDots) != bitCount(baseDots));
+
+    final Color centerAccent =
+        clusterColor == AppColors.neonGold ? AppColors.neonMagenta : AppColors.neonGold;
+
+    final hexes = List.generate(clusterCount, (i) {
+      final rot = random.nextInt(6);
+      if (i != oddIndex) {
+        return HexPatternSpec(
+          rotationStep: rot,
+          edgeMask: 0x3F,
+          spokeMask: baseSpokes,
+          dotMask: baseDots,
+          hasInnerTriangle: true,
+          invertTriangle: invert,
+        );
+      }
+
+      // Guaranteed rotation-invariant structural difference on the odd hexagon.
+      return switch (mutationKind) {
+        0 => HexPatternSpec(
+            rotationStep: rot,
+            edgeMask: 0x3F ^ (1 << random.nextInt(6)), // 1 missing outer edge
+            spokeMask: baseSpokes,
+            dotMask: baseDots,
+            hasInnerTriangle: true,
+            invertTriangle: invert,
+          ),
+        1 => HexPatternSpec(
+            rotationStep: rot,
+            edgeMask: 0x3F,
+            spokeMask: altSpokes, // strictly different spoke count
+            dotMask: baseDots,
+            hasInnerTriangle: true,
+            invertTriangle: invert,
+          ),
+        2 => HexPatternSpec(
+            rotationStep: rot,
+            edgeMask: 0x3F,
+            spokeMask: baseSpokes,
+            dotMask: altDots, // strictly different dot count
+            hasInnerTriangle: true,
+            invertTriangle: invert,
+          ),
+        _ => HexPatternSpec(
+            rotationStep: rot,
+            edgeMask: 0x3F,
+            spokeMask: baseSpokes,
+            dotMask: baseDots,
+            hasInnerTriangle: false, // missing inner triangle + accent center dot
+            invertTriangle: invert,
+            centerDotColor: centerAccent,
+          ),
+      };
+    });
+
+    return (hexes: hexes, oddIndex: oddIndex, clusterColor: clusterColor);
+  }
 
   @override
   State<PsychoPerceptualScreen> createState() => _PsychoPerceptualScreenState();
@@ -62,7 +162,7 @@ class _PsychoPerceptualScreenState extends State<PsychoPerceptualScreen> {
   double _penaltySeconds = 0.0;
   double _remainingSeconds = _durationSeconds;
 
-  late List<_HexPattern> _hexes;
+  late List<HexPatternSpec> _hexes;
   late int _oddIndex;
   late Color _clusterColor;
   int? _wrongFlashIndex;
@@ -82,59 +182,13 @@ class _PsychoPerceptualScreenState extends State<PsychoPerceptualScreen> {
   }
 
   void _generateCluster() {
-    const palette = [
-      AppColors.neonMagenta,
-      AppColors.neonCyan,
-      AppColors.neonGold,
-      AppColors.neonMint,
-      AppColors.neonSky,
-    ];
-    _clusterColor = palette[_random.nextInt(palette.length)];
-
-    final baseSpokes = 0x15 ^ (1 << _random.nextInt(6)); // 2-4 spokes
-    final baseDots = 0x2A ^ (1 << _random.nextInt(6));
-    final invert = _random.nextBool();
-
-    _oddIndex = _random.nextInt(_clusterCount);
-    final mutationKind = _random.nextInt(3);
-
-    _hexes = List.generate(_clusterCount, (i) {
-      final rot = _random.nextInt(6);
-      if (i != _oddIndex) {
-        return _HexPattern(
-          rotationStep: rot,
-          spokeMask: baseSpokes,
-          dotMask: baseDots,
-          hasInnerTriangle: true,
-          invertTriangle: invert,
-        );
-      }
-
-      // Structural difference on the single odd hexagon.
-      return switch (mutationKind) {
-        0 => _HexPattern(
-            rotationStep: rot,
-            spokeMask: baseSpokes ^ (1 << _random.nextInt(6)),
-            dotMask: baseDots,
-            hasInnerTriangle: true,
-            invertTriangle: invert,
-          ),
-        1 => _HexPattern(
-            rotationStep: rot,
-            spokeMask: baseSpokes,
-            dotMask: baseDots ^ (1 << _random.nextInt(6)),
-            hasInnerTriangle: true,
-            invertTriangle: invert,
-          ),
-        _ => _HexPattern(
-            rotationStep: rot,
-            spokeMask: baseSpokes,
-            dotMask: baseDots,
-            hasInnerTriangle: true,
-            invertTriangle: !invert,
-          ),
-      };
-    });
+    final spec = PsychoPerceptualScreen.generateClusterSpec(
+      clusterCount: _clusterCount,
+      random: _random,
+    );
+    _clusterColor = spec.clusterColor;
+    _oddIndex = spec.oddIndex;
+    _hexes = spec.hexes;
   }
 
   void _startRound() {
@@ -230,12 +284,20 @@ class _PsychoPerceptualScreenState extends State<PsychoPerceptualScreen> {
   Widget build(BuildContext context) {
     final progress = (_remainingSeconds / _durationSeconds).clamp(0.0, 1.0);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('PERCEPTUAL HEX')),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-          child: _started ? _buildActiveRound(progress) : _buildStartView(),
+    return GameExitGuard(
+      ads: widget.ads,
+      onBeforeExit: () {
+        _tickTimer?.cancel();
+        _wrongFlashTimer?.cancel();
+        _stopwatch.stop();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('PERCEPTUAL HEX')),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+            child: _started ? _buildActiveRound(progress) : _buildStartView(),
+          ),
         ),
       ),
     );
@@ -410,7 +472,7 @@ class _HexEmblemPainter extends CustomPainter {
     required this.color,
   });
 
-  final _HexPattern pattern;
+  final HexPatternSpec pattern;
   final Color color;
 
   @override
@@ -429,20 +491,20 @@ class _HexEmblemPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
 
-    final hexPath = Path();
-    final vertices = <Offset>[];
+    final vertices = <Offset>[
+      for (var i = 0; i < 6; i++)
+        Offset(
+          math.cos(i * math.pi / 3) * r,
+          math.sin(i * math.pi / 3) * r,
+        ),
+    ];
+
+    // Draw outer hexagon edges individually so a missing edge renders cleanly.
     for (var i = 0; i < 6; i++) {
-      final angle = i * math.pi / 3;
-      final pt = Offset(math.cos(angle) * r, math.sin(angle) * r);
-      vertices.add(pt);
-      if (i == 0) {
-        hexPath.moveTo(pt.dx, pt.dy);
-      } else {
-        hexPath.lineTo(pt.dx, pt.dy);
+      if ((pattern.edgeMask & (1 << i)) != 0) {
+        canvas.drawLine(vertices[i], vertices[(i + 1) % 6], stroke);
       }
     }
-    hexPath.close();
-    canvas.drawPath(hexPath, stroke);
 
     // Radial spokes
     for (var i = 0; i < 6; i++) {
@@ -459,7 +521,7 @@ class _HexEmblemPainter extends CustomPainter {
       }
     }
 
-    // Inner triangle motif
+    // Inner triangle motif or contrasting center dot
     if (pattern.hasInnerTriangle) {
       final triR = r * 0.36;
       final start = pattern.invertTriangle ? math.pi : 0.0;
@@ -479,6 +541,12 @@ class _HexEmblemPainter extends CustomPainter {
         Paint()..color = color.withValues(alpha: 0.25),
       );
       canvas.drawPath(tri, stroke);
+    } else if (pattern.centerDotColor != null) {
+      canvas.drawCircle(
+        Offset.zero,
+        r * 0.22,
+        Paint()..color = pattern.centerDotColor!,
+      );
     }
 
     canvas.restore();
