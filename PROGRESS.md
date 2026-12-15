@@ -204,3 +204,11 @@ Track every task, dependency, and file. Always read this file first before conti
 - [x] Configure `flutter_launcher_icons` in `pubspec.yaml` (`android: "launcher_icon"`, `ios: true`, adaptive background `#0B1120`) — Done (`flutter_launcher_icons: ^0.13.1`, `remove_alpha_ios: true`).
 - [x] Run `dart run flutter_launcher_icons` and verify generated Android & iOS icon assets + `AndroidManifest.xml` — Done (`android:icon="@mipmap/launcher_icon"`, adaptive `launcher_icon.xml`, `#0B1120` in `colors.xml`, and full iOS `AppIcon.appiconset` generated).
 - [x] Verify with `flutter analyze`, `flutter test`, and `flutter build apk --debug` — Done (`flutter analyze` passed with 0 issues, `flutter test` passed 11/11 tests, and `flutter build apk --debug` built `build/app/outputs/flutter-apk/app-debug.apk`).
+
+
+---
+
+## 25. Android Release Signing (`android/app/build.gradle.kts` & `.gitignore`)
+- [x] Configure `signingConfigs.create("release")` in `android/app/build.gradle.kts` loading `android/key.properties` and attach `signingConfigs.getByName("release")` to `buildTypes.getByName("release")` — Done.
+- [x] Ensure `android/key.properties` and `*.jks` are listed in `.gitignore` — Done.
+- [x] Verify release build signing (`flutter build apk --release`) and `flutter analyze` — Done (`flutter analyze` passed with 0 issues; `flutter build apk --release` built signed `build/app/outputs/flutter-apk/app-release.apk`).
